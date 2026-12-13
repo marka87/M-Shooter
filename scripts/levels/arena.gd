@@ -5,8 +5,6 @@ extends Node3D
 ## nach den Match-Einstellungen (Anzahl und Schwierigkeit) aus dem GameManager.
 
 const BOT_SCENE: PackedScene = preload("res://scenes/bot.tscn")
-const BOT_NAMES: Array[String] = ["Vex", "Kortex", "Rhea", "Nyx", "Talon", "Orbit", "Grimm",
-	"Zane", "Pyra", "Echo", "Flux", "Krait", "Moxie", "Rook", "Sable"]
 ## Leuchtfarbe je Bot (gut unterscheidbar, keine davon nahe am Cyan des Bodens)
 const BOT_COLORS: Array[Color] = [
 	Color(1.0, 0.22, 0.18), Color(1.0, 0.8, 0.1), Color(0.55, 1.0, 0.2), Color(0.8, 0.3, 1.0),
@@ -58,10 +56,10 @@ func _ready() -> void:
 ## Bots nach Match-Einstellungen erzeugen, jeweils am freiesten Spawnpunkt
 func _spawn_bots() -> void:
 	var count: int = 1 if GameManager.duel and not GameManager.is_team_mode() else GameManager.bot_count
-	for i in clampi(count, 0, BOT_NAMES.size()):
+	for i in clampi(count, 0, GameManager.BOT_NAMES.size()):
 		var bot: Bot = BOT_SCENE.instantiate()
 		bot.name = "Bot%d" % (i + 1)
-		bot.display_name = BOT_NAMES[i]
+		bot.display_name = GameManager.BOT_NAMES[i]
 		bot.skin_color = BOT_COLORS[i]
 		if GameManager.is_team_mode():
 			# Abwechselnd Rot und Blau; der Spieler ist Blau, so bleiben die Teams ausgeglichen

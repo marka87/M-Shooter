@@ -133,6 +133,8 @@ var last_host_ip: String = "127.0.0.1"
 ## Schwierigkeit der Bots (Index in Bot.SKILL_PRESETS, 0 = Anfaenger ... 4 = Gott)
 var bot_skill: int = 2
 const MAX_BOTS: int = 15
+const BOT_NAMES: Array[String] = ["Vex", "Kortex", "Rhea", "Nyx", "Talon", "Orbit", "Grimm",
+	"Zane", "Pyra", "Echo", "Flux", "Krait", "Moxie", "Rook", "Sable"]
 ## Spielbare Arenen: Anzeigename und Szene
 ## max_players: Spieler plus Bots, nach Groesse der Map (jede Map hat mindestens so viele Spawnpunkte).
 ## reverb: Hall fuer die ganze Map, wenn sie keine eigenen Hall-Zonen hat (Baukasten-Maps haben sie)

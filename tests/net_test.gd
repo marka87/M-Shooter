@@ -94,8 +94,13 @@ func run_host() -> void:
 	check(rail_ammo < rail_start, "Schuesse des Clients verbrauchen Munition der Puppe (%d -> %d)" % [rail_start, rail_ammo])
 
 	await create_timer(0.5).timeout
+	puppet.powerups.give_quad(10.0)
 	puppet.take_damage(DamageInfo.create(500.0, host_player, puppet.global_position, Vector3.ZERO, "Test"))
 	check(puppet.health.is_dead and gm.scores["Host"].frags == 1, "Host toetet die Puppe, Frag fuer den Host")
+	check(current_scene.find_children("QuadDrop*", "", false, false).size() == 1, "Puppe laesst ihr Quad fallen")
+	check(net.valid_state([Vector3.ZERO, 0.0, 0.0, Vector3.ZERO, &"railgun", true, false]), "Gueltiger Client-Stand wird angenommen")
+	check(not net.valid_state([Vector3(NAN, 0, 0), 0.0, 0.0, Vector3.ZERO, &"railgun", true, false]) and not net.valid_state([1, 2]) \
+		and not net.valid_state(["x", 0.0, 0.0, Vector3.ZERO, &"railgun", true, false]), "Kaputter Client-Stand wird verworfen")
 	check(await wait_for(func(): return not puppet.health.is_dead, 8.0), "Puppe respawnt")
 	await create_timer(1.0).timeout
 	puppet.take_damage(DamageInfo.create(50.0, null, puppet.global_position, Vector3.ZERO, "Test"))
@@ -125,6 +130,7 @@ func run_host() -> void:
 	net._pending_ready.append(gone_id)
 	net._on_peer_disconnected(gone_id)
 	check(not net._pending_ready.has(gone_id), "Getrennter Mitspieler verlaesst die Warteliste")
+	check(net._unique_name("Echo") == "Echo 2", "Bot-Name ist vergeben (%s)" % net._unique_name("Echo"))
 	net.leave()
 	print("FEHLER: ", fails)
 	quit(1 if fails > 0 else 0)
@@ -177,6 +183,8 @@ func run_client() -> void:
 	check(hit, "Client sieht den Schaden am Bot (Ereignis vom Host, %d HP)" % bot.health.health)
 
 	check(await wait_for(func(): return player.is_dead, 10.0), "Client stirbt, wenn der Host es sagt")
+	check(await wait_for(func(): return current_scene.find_children("QuadDrop*", "", false, false).size() == 1, 5.0),
+		"Client sieht das fallen gelassene Quad")
 	check(gm.scores.has("Host") and gm.scores["Host"].frags == 1, "Kill zaehlt auch beim Client")
 	check(await wait_for(func(): return not player.is_dead, 8.0), "Client respawnt auf Befehl des Hosts")
 	check(await wait_for(func(): return player.health.health <= 50.0, 8.0), "Schaden vom Host kommt an (%d HP)" % player.health.health)

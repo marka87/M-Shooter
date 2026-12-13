@@ -75,8 +75,10 @@ def main():
         if base in FIXED_NUMBERS:
             base, number = f'{base}_{number}', ''
         groups.setdefault(base, []).append(path)
-    shutil.rmtree(OUT, ignore_errors=True)
-    os.makedirs(OUT)
+    # Nur die Sounds neu schreiben: die versionierten .import-Dateien behalten ihre IDs
+    for old in glob.glob(os.path.join(OUT, '**', '*.wav'), recursive=True) + glob.glob(os.path.join(OUT, '**', '*.mp3'), recursive=True):
+        os.remove(old)
+    os.makedirs(OUT, exist_ok=True)
     for base, paths in sorted(groups.items()):
         for i, path in enumerate(paths):
             x, sr = read(path)
@@ -90,11 +92,15 @@ def main():
             print(f'UNBEKANNT (in ANNOUNCER eintragen): {os.path.basename(path)}')
             continue
         announcer_groups.setdefault(ANNOUNCER[stem], []).append(path)
-    os.makedirs(os.path.join(OUT, 'announcer'))
+    os.makedirs(os.path.join(OUT, 'announcer'), exist_ok=True)
     for key, paths in sorted(announcer_groups.items()):
         for i, path in enumerate(paths):
             shutil.copyfile(path, os.path.join(OUT, 'announcer', key + ('.mp3' if len(paths) == 1 else f'_{i + 1}.mp3')))
         print(f'announcer/{key:16} {len(paths)} Datei(en)')
+    # .import-Dateien von Sounds, die es nicht mehr gibt
+    for imp in glob.glob(os.path.join(OUT, '**', '*.import'), recursive=True):
+        if not os.path.exists(imp[:-len('.import')]):
+            os.remove(imp)
     open(os.path.join(SRC, '.gdignore'), 'w').close()
 
 

@@ -45,6 +45,8 @@ var _clients: Dictionary = {}
 var _pending_ready: Array[int] = []
 ## Host: zerstoerte Objekte dieses Levels (fuer spaeter Beitretende)
 var _destroyed_props: Array[NodePath] = []
+## Zaehler fuer eindeutige Namen fallen gelassener Quads
+var _drops: int = 0
 
 
 func _ready() -> void:
@@ -75,7 +77,8 @@ func host_game(player_name: String) -> String:
 		return "Port %d belegt (läuft schon ein Spiel?)" % PORT
 	multiplayer.multiplayer_peer = peer
 	active = true
-	my_name = player_name
+	my_name = ""
+	my_name = _unique_name(player_name)
 	my_team = GameManager.PLAYER_TEAM if GameManager.is_team_mode() else -1
 	_clients.clear()
 	_beacon = PacketPeerUDP.new()
@@ -172,7 +175,8 @@ func _unique_name(wanted: String) -> String:
 	var base := wanted.strip_edges().left(16)
 	if base.is_empty():
 		base = "Spieler"
-	var taken: Array = [my_name] + _clients.values().map(func(c): return c.name)
+	# Bot-Namen auch: gleiche Namen teilen sich sonst eine Zeile der Punktetabelle
+	var taken: Array = [my_name] + GameManager.BOT_NAMES + _clients.values().map(func(c): return c.name)
 	for node in entities.values():
 		taken.append(GameManager._name_of(node))
 	var candidate := base
@@ -397,8 +401,19 @@ func _state_of(node: Node) -> Array:
 @rpc("any_peer", "unreliable_ordered")
 func _client_state(state: Array) -> void:
 	var puppet := node_of("P%d" % multiplayer.get_remote_sender_id())
-	if puppet:
+	if puppet and valid_state(state):
 		puppet.net_update(state)
+
+
+## Stand eines Clients pruefen: der Host reicht ihn an alle weiter, kaputte Werte wuerden ueberall Fehler werfen
+static func valid_state(state: Array) -> bool:
+	if state.size() != 7:
+		return false
+	var types := [TYPE_VECTOR3, TYPE_FLOAT, TYPE_FLOAT, TYPE_VECTOR3, TYPE_STRING_NAME, TYPE_BOOL, TYPE_BOOL]
+	for i in 7:
+		if typeof(state[i]) != types[i] and not (i == 4 and typeof(state[i]) == TYPE_STRING):
+			return false
+	return state[0].is_finite() and state[3].is_finite() and is_finite(state[1]) and is_finite(state[2])
 
 
 @rpc("authority", "unreliable_ordered")
@@ -506,6 +521,34 @@ func _ev_respawn(eid: String, at: Transform3D) -> void:
 	var node := node_of(eid)
 	if node:
 		node._respawn(at)
+
+
+## Quad beim Tod fallen lassen (PowerupComponent.drop_quad). Im Netzspiel erzeugt es der Host und meldet es
+## allen unter demselben Namen, damit Einsammeln ueber den Pfad (_ev_pickup) ueberall dasselbe Item trifft.
+func drop_quad(pos: Vector3, seconds: float) -> void:
+	if is_client():
+		return
+	_drops += 1
+	var item_name := "QuadDrop%d" % _drops
+	_spawn_quad(item_name, pos, seconds)
+	if is_host():
+		_ev_quad_drop.rpc(item_name, pos, seconds)
+
+
+@rpc("authority", "reliable")
+func _ev_quad_drop(item_name: String, pos: Vector3, seconds: float) -> void:
+	if is_instance_valid(_level):
+		_spawn_quad(item_name, pos, seconds)
+
+
+func _spawn_quad(item_name: String, pos: Vector3, seconds: float) -> void:
+	var level: Node = _level if is_instance_valid(_level) else get_tree().current_scene
+	var item = load("res://scenes/items/quad_damage_pickup.tscn").instantiate()
+	item.name = item_name
+	item.quad_seconds = seconds
+	item.dropped = true
+	level.add_child(item)
+	item.global_position = pos
 
 
 ## Host: Item eingesammelt / wieder da

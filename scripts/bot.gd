@@ -148,6 +148,8 @@ var _unreachable: Dictionary = {}
 # Festhaengen erkennen: Position beim letzten Fortschritt und Zeit seitdem
 var _progress_pos: Vector3 = Vector3.ZERO
 var _progress_time: float = 0.0
+## Sekunden direkt aufs Ziel zu, ohne Navigationsnetz (Insel im Netz, z. B. ein Sockel, von dem kein Weg fuehrt)
+var _direct_time: float = 0.0
 # Startpunkt des letzten Jump-Pad-Flugs (Ziel auf dem Pad selbst = Schleife)
 var _launch_from: Vector3 = Vector3.INF
 ## Ab diesem Schaden zerplatzt der Bot in Wuerfel statt als Ragdoll umzufallen
@@ -995,7 +997,7 @@ func net_fire(weapon_id: StringName, alt: bool, aim: Transform3D) -> void:
 # ==============================================================================
 
 ## Bewegt den Bot zu einer Zielposition (ueber NavAgent oder direkte Lenkung)
-func _move_towards(target_pos: Vector3, speed: float, _delta: float) -> void:
+func _move_towards(target_pos: Vector3, speed: float, delta: float) -> void:
 	# Neuen Weg nur anfordern, wenn sich das Ziel merklich bewegt hat (jede Zuweisung loest eine Wegsuche aus)
 	if nav_agent.target_position.distance_squared_to(target_pos) > 1.0:
 		nav_agent.target_position = target_pos
@@ -1004,8 +1006,9 @@ func _move_towards(target_pos: Vector3, speed: float, _delta: float) -> void:
 	var dir: Vector3 = (next_path_pos - global_position)
 	dir.y = 0.0
 
-	# Falls Navigationsnetz nicht bereit oder Ziel direkt erreichbar
-	if dir.length_squared() < 0.01:
+	# Falls Navigationsnetz nicht bereit, Ziel direkt erreichbar oder der Bot auf einer Insel im Netz steht
+	_direct_time -= delta
+	if dir.length_squared() < 0.01 or _direct_time > 0.0:
 		dir = (target_pos - global_position)
 		dir.y = 0.0
 
@@ -1015,14 +1018,32 @@ func _move_towards(target_pos: Vector3, speed: float, _delta: float) -> void:
 		if is_on_wall():
 			var n := _flat(get_wall_normal()).normalized()
 			if dir.dot(n) < -0.7:
-				var side := n.cross(Vector3.UP)
-				dir = side if side.dot(dir) >= 0.0 else -side
+				if is_on_floor() and _low_ledge(dir, next_path_pos):
+					velocity.y = HOP_SPEED  # niedrige Kante (Rampenrand, Stufe): hochhuepfen statt seitlich ausweichen
+				else:
+					var side := n.cross(Vector3.UP)
+					dir = side if side.dot(dir) >= 0.0 else -side
 		velocity.x = dir.x * speed
 		velocity.z = dir.z * speed
 		_look_towards(global_position + dir)
 	else:
 		velocity.x = 0.0
 		velocity.z = 0.0
+
+
+## Hopser ueber niedrige Kanten: 6 m/s bei 22 m/s² Schwerkraft sind gut 0.8 m Sprunghoehe
+const HOP_SPEED := 6.0
+
+
+## Vorn nur eine niedrige Kante (auf Kniehoehe blockiert, auf 0.9 m frei), und der Weg fuehrt hinauf: der Boden
+## am naechsten Wegpunkt liegt hoeher. Sonst huepften Bots auf Sockel, die im Navigationsnetz eine Insel sind.
+func _low_ledge(dir: Vector3, next_pos: Vector3) -> bool:
+	var space := get_world_3d().direct_space_state
+	var from := global_position + Vector3.UP * 0.9
+	if not space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + dir * 0.8, Layers.WORLD)).is_empty():
+		return false
+	var floor_hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(next_pos + Vector3.UP, next_pos + Vector3.DOWN * 2.0, Layers.WORLD))
+	return not floor_hit.is_empty() and floor_hit.position.y - global_position.y > 0.15
 
 
 ## Dreht den Bot horizontal in die angegebene Richtung
@@ -1091,6 +1112,8 @@ func _check_stuck(delta: float) -> void:
 	if _progress_time < 1.5:
 		return
 	_progress_time = 0.0
+	if not nav_agent.is_target_reachable():
+		_direct_time = 1.0
 	if patrol_item:
 		_unreachable[patrol_item] = Time.get_ticks_msec() + 30000
 	_switch_state(State.PATROL)
