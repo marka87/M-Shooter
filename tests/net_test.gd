@@ -133,7 +133,7 @@ func run_host() -> void:
 	check(net._unique_name("Echo") == "Echo 2", "Bot-Name ist vergeben (%s)" % net._unique_name("Echo"))
 	net.leave()
 	print("FEHLER: ", fails)
-	quit(1 if fails > 0 else 0)
+	await gm.quit_game(1 if fails > 0 else 0)
 
 
 ## Dieselbe Kiste bei Host und Client (gleicher Pfad im Level), schwebend und eingefroren
@@ -212,4 +212,4 @@ func run_client() -> void:
 	file.store_string("\n".join(lines))
 	file.close()
 	net.leave()
-	quit(1 if fails > 0 else 0)
+	await gm.quit_game(1 if fails > 0 else 0)

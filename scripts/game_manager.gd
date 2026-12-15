@@ -91,7 +91,7 @@ var scores: Dictionary = {}
 var mouse_sensitivity: float = 0.002
 var master_volume: float = 1.0
 var music_volume: float = 0.7
-## Lautstaerke aller Effekte (Waffen, Schritte, Treffer) auf dem Bus SFX (mit leichtem Hall der Arena)
+## Lautstaerke aller Effekte (Waffen, Schritte, Treffer) auf dem Bus SFX
 var sfx_volume: float = 1.0
 ## Fadenkreuz (Index in Crosshair.SHAPES / Crosshair.COLORS), Groesse in Pixeln, Hitmarker an/aus
 var crosshair_shape: int = 2
@@ -137,16 +137,15 @@ const BOT_NAMES: Array[String] = ["Vex", "Kortex", "Rhea", "Nyx", "Talon", "Orbi
 	"Zane", "Pyra", "Echo", "Flux", "Krait", "Moxie", "Rook", "Sable"]
 ## Spielbare Arenen: Anzeigename und Szene
 ## max_players: Spieler plus Bots, nach Groesse der Map (jede Map hat mindestens so viele Spawnpunkte).
-## reverb: Hall fuer die ganze Map, wenn sie keine eigenen Hall-Zonen hat (Baukasten-Maps haben sie)
 const MAPS: Array[Dictionary] = [
-	{ "name": "Neon Foundry", "scene": "res://levels/neon_foundry.tscn", "max_players": 8, "reverb": ReverbZone.Kind.HALL },
+	{ "name": "Neon Foundry", "scene": "res://levels/neon_foundry.tscn", "max_players": 8 },
 	{ "name": "Orbital Void", "scene": "res://levels/orbital_void.tscn", "max_players": 8 },
 	{ "name": "Sky Yard", "scene": "res://levels/sky_yard.tscn", "max_players": 12 },
 	{ "name": "Duck 17", "scene": "res://levels/duck_17.tscn", "max_players": 16 },
 	{ "name": "Twin Spires", "scene": "res://levels/twin_spires.tscn", "max_players": 16 },
 	{ "name": "Camp Ground", "scene": "res://levels/camp_ground.tscn", "max_players": 12 },
 	{ "name": "Nova Complex", "scene": "res://levels/nova_complex.tscn", "max_players": 16 },
-	{ "name": "Testarena", "scene": "res://levels/test_arena.tscn", "max_players": 8, "reverb": ReverbZone.Kind.ROOM },
+	{ "name": "Testarena", "scene": "res://levels/test_arena.tscn", "max_players": 8 },
 ]
 ## Index in MAPS
 var selected_map: int = 0
@@ -178,7 +177,6 @@ func _ready() -> void:
 
 ## Musik- und Ansager-Spieler anlegen, Musik als Endlosschleife starten
 func _setup_audio() -> void:
-	ReverbZone.create_buses()
 	_announcer = AudioStreamPlayer.new()
 	_announcer.bus = &"Announcer"
 	add_child(_announcer)
@@ -207,9 +205,6 @@ func play_music(track: String) -> void:
 func _route_to_sfx(node: Node) -> void:
 	if (node is AudioStreamPlayer or node is AudioStreamPlayer3D) and node.bus == &"Master":
 		node.bus = &"SFX"
-	# 3D-Sounds hallen in Raeumen und Hallen (ReverbZone)
-	if node is AudioStreamPlayer3D:
-		node.area_mask |= Layers.AUDIO_ZONES
 
 
 func apply_sfx_volume() -> void:
@@ -228,14 +223,6 @@ func apply_music_volume() -> void:
 		AudioServer.set_bus_volume_db(bus, linear_to_db(music_volume) - 4.0)
 
 
-## Musik gedaempft (Tiefpass) ausser im laufenden Match
-func _update_music_filter() -> void:
-	var bus := AudioServer.get_bus_index("Music")
-	if bus >= 0:
-		var muffled := current_state != GameState.PLAYING and current_state != GameState.COUNTDOWN
-		AudioServer.set_bus_effect_enabled(bus, 0, muffled)
-
-
 ## Ansager-Satz abspielen (z. B. "fight", "double_kill"). Ein neuer Satz unterbricht den alten.
 func play_announcer(key: String) -> void:
 	var stream := SoundGenerator.load_announcer(key)
@@ -247,7 +234,7 @@ func play_announcer(key: String) -> void:
 ## Spiel sauber beenden: erst die laufende Szene freigeben, dann schliessen.
 ## Direktes quit() mitten im Match meldet sonst "material is null", weil Godot
 ## Materialien vor den Objekten freigibt, die sie noch benutzen.
-func quit_game() -> void:
+func quit_game(exit_code: int = 0) -> void:
 	get_tree().paused = false
 	# Musik und Ansage anhalten und dem Audio-Thread Zeit geben, die Wiedergabe freizugeben
 	for player in [_music, _announcer]:
@@ -261,7 +248,7 @@ func quit_game() -> void:
 		await get_tree().process_frame
 	await get_tree().create_timer(0.1, true, false, true).timeout
 	SoundGenerator.clear_cache()
-	get_tree().quit()
+	get_tree().quit(exit_code)
 
 
 func _exit_tree() -> void:
@@ -288,7 +275,6 @@ func _build_pause_overlay() -> void:
 
 ## Match-Uhr und Countdown (laufen nicht, waehrend das Spiel pausiert ist)
 func _process(delta: float) -> void:
-	_update_music_filter()
 	if get_tree().paused:
 		return
 	match current_state:

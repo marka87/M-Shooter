@@ -153,7 +153,7 @@ def write(name, x, peak=0.89):
     path = os.path.join(OUT, name + '.wav')
     os.makedirs(os.path.dirname(path), exist_ok=True)
     # Der periodische Motor hat schon passende Loop-Enden. Filtern und Ausblenden erzeugt dort einen Sprung.
-    if name != 'foundry_motor':
+    if name != 'foundry_motor' and not name.startswith('ambient_'):
         x = fade(filt(x, lo=25))
     data = (np.clip(normalize(x, peak), -1, 1) * 32767).astype('<i2')
     with wave.open(path, 'wb') as w:
@@ -583,6 +583,33 @@ def foundry_press():
 
 # ----------------------------------------------------------------------------- Ausgabe
 
+def ambience(name):
+    """Periodische Klangbetten ohne Hall. Ganzzahlige Frequenzen schliessen nach 12 s."""
+    t = time(12)
+    phase = 2 * np.pi * t
+    swell = np.sin(phase / 12)
+    air = np.random.default_rng(72).standard_normal(len(t))
+    def wind(low, high):
+        x = filt(air, lo=low, hi=high)
+        return x * np.sin(phase / 24)**2 + np.roll(x, len(x)//2) * np.cos(phase / 24)**2
+    if name == 'sky_yard':
+        return wind(110, 1250)*(1+0.38*swell) + wind(55, 190)*np.sin(phase*2)
+    if name == 'camp_ground':
+        rustle = wind(650, 3100) * (0.32 + 0.19*swell)
+        for at in (2.3, 2.48, 9.1):
+            place(rustle, sweep(0.16, 2360, 1570) * env(0.16, 0.02, 0.045), at, 0.18)
+        return rustle + wind(90, 460)
+    if name == 'twin_spires':
+        return wind(60, 350) + wind(34, 95)*5*np.exp(-((t-6)/1.4)**2)
+    if name == 'duck_17':
+        return wind(230, 1600)*(0.5+0.32*swell) + 0.04*np.sin(phase*100)
+    if name == 'nova_complex':
+        return np.sin(phase*62 + swell) * (0.5+0.24*np.cos(phase/4)) + 0.22*np.sin(phase*186) + wind(80,600)
+    if name == 'test_arena':
+        return 0.13*np.sin(phase*165)*swell**6 + wind(200,720)
+    return wind(40, 260) + 0.15*np.sin(phase*75 + swell) + 0.06*np.sin(phase*112)
+
+
 SFX = {
     'machinegun': machinegun, 'shotgun': shotgun, 'rocket_fire': rocket_fire, 'explosion': explosion,
     'railgun': railgun, 'plasma': plasma, 'lightning': lightning, 'shock_beam': shock_beam,
@@ -593,6 +620,9 @@ SFX = {
     'dodge': dodge, 'teleport': teleport, 'impact': impact, 'kill': kill,
     'foundry_motor': foundry_motor, 'foundry_steam': foundry_steam, 'foundry_press': foundry_press,
 }
+
+for arena in ('orbital_void','sky_yard','duck_17','twin_spires','camp_ground','nova_complex','test_arena'):
+    SFX['ambient_' + arena] = lambda name=arena: ambience(name)
 
 if __name__ == '__main__':
     # Nur einzelne Effekte neu erzeugen: python tools/make_sounds.py --only dodge,teleport

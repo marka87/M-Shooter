@@ -252,4 +252,4 @@ func run() -> void:
 	gm.time_limit_minutes = orig[2]
 	gm.match_countdown = orig[3]
 	print("FEHLER: ", fails)
-	quit(1 if fails > 0 else 0)
+	await gm.quit_game(1 if fails > 0 else 0)

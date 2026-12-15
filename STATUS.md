@@ -58,6 +58,7 @@ GODOT --headless --path . --export-release "Windows" build/windows/ArenaShooter.
 Version steht in `project.godot` (`application/config/version`, aktuell 0.9.0) **und** in `export_presets.cfg` (`file_version`/`product_version`) – beide anpassen.
 
 **Maps erzeugen:**
+- Außer Neon Foundry erhalten die sieben Arenen beim Laden ihre Optik und Umgebungsgeräusche über `scripts/levels/scenery.gd` nach dem Navmesh-Bau. Die Kennzahlen in `THEMES` gehören zu `space_sky.gdshader` und `arena_grid.gdshader`. Klangschleifen mit `python tools/make_sounds.py --only ambient_sky_yard` usw. erzeugen. Vorschau im laufenden Spiel.
 - Baukasten-Maps: `python tools/maps/<map>.py` → schreibt `maps/<map>.map` + `levels/<map>_template.tscn` und baut über Godot `levels/<map>.tscn` (ruft `tools/build_level.gd` selbst auf). Bibliothek: `tools/mapkit.py`.
 - Neon Foundry (älterer Weg): `python tools/generate_neon_foundry.py`, `python tools/make_neon_foundry_scene.py`, dann `GODOT --headless --path . -s res://tools/build_level.gd -- res://levels/neon_foundry_template.tscn res://levels/neon_foundry.tscn`.
 - Orbital Void: `tools/make_orbital_void_scene.gd` (GDScript statt `.map`).
@@ -91,7 +92,7 @@ Kollisions-Layer sind benannt (`project.godot` → `layer_names`) und als Konsta
 2. **Movement (Phase 1):** CPMA-Luftsteuerung, UT-Dodge/Wall-Dodge, Jump-Pads/Teleporter mit `NavigationLink3D` für Bots, Step-Up/Rampen-Slide, Fallschaden, Kamera-Feedback, F3-Debug.
 3. **Waffen (Phase 2):** 7 Waffen (MG, Shotgun, Plasma, Raketen, Lightning, Railgun, Shock Rifle mit Combo). Start nur mit MG + Shotgun, alles andere liegt auf der Map, Railgun immer am höchsten Punkt, MG/Shotgun liegen **nirgends** (bewusst wie Q3/UT). Pools für Funken/Tracer/Decals.
 4. **Look (Phase 3):** Neon-Brutalism per Post-Process-Kantenshader (neue Geometrie bekommt den Look automatisch), AgX/Bloom/SSAO/Nebel, SDFGI nur auf Ultra. Maps per func_godot; danach **Map-Baukasten** (`tools/mapkit.py`), damit eine Map Stunden statt Tage dauert. Maps: Neon Foundry, Orbital Void, Sky Yard, Duck 17, Twin Spires, Camp Ground, Nova Complex (16 Spieler), Testarena.
-5. **Audio (Phase 4):** Reihenfolge der Quellen: eigene Sounds (`custom/`) > Kenney > Python-Synthese > `SoundGenerator`-Fallback zur Laufzeit. Busse Master/SFX/Music/Announcer + Hall-Busse pro Raumzone. Musik pro Map (`assets/sounds/music/<map>.wav`, Menü `menu.wav`, sonst `arena_loop.wav`), Loops mit 3-s-Überblendung.
+5. **Audio (Phase 4):** Reihenfolge der Quellen: eigene Sounds (`custom/`) > Kenney > Python-Synthese > `SoundGenerator`-Fallback zur Laufzeit. Busse Master/SFX/Music/Announcer ohne Zusatzhall oder Musik-Tiefpass. Musik pro Map (`assets/sounds/music/<map>.wav`, Menü `menu.wav`, sonst `arena_loop.wav`), Loops mit 3-s-Überblendung.
 6. **Bots (Phase 5):** Utility-AI (`Bot.utility_scores`) statt fester Zustandsmaschine, alle Waffen mit Vorhalt, Item-Timing, Persönlichkeiten und Chat. Später: Bots jagen statt zu warten, Festhäng-Erkennung, Hüpfen über Kanten, Navmesh-Stufenhöhe 0,3 m (sonst seitlich auf Rampen geschickt).
 7. **Modi/UI (Phase 6/7):** DM mit Limits, TDM, CTF (automatische Basen, Bot-Rollen), Duell, Instagib; modernes HUD, Trefferrichtung, Fadenkreuz-Editor, Grafik-Presets, Fenstermodus/Auflösung, Tastenbelegung (`user://settings.cfg`). UI skaliert per `canvas_items`/`expand`.
 8. **LAN (Phase 8):** **Entscheidung:** Jeder Rechner simuliert seinen eigenen Spieler (keine Eingabe-Kommandos, kein Umbau nötig), **Schaden, Tod, Items, Punkte, Zerstörung entscheidet nur der Host**. Gegner werden interpoliert. Bots laufen nur auf dem Host. Host prüft Gast-Pakete (Länge, Typen, NaN, Waffenbesitz, kein negativer Fallschaden).
@@ -114,9 +115,12 @@ Kollisions-Layer sind benannt (`project.godot` → `layer_names`) und als Konsta
 
 ## 7. Offene Probleme und nächste Schritte
 
+Alle sieben Ego-Modelle werden mit `tools/make_flux.gd` erzeugt. In `scripts/weapon_manager.gd` stellt `USE_FLUX = false` die bisherigen Modelle samt Graphit-Optik wieder her. Handpositionen bleiben in `resources/viewmodel.cfg`.
+
 **Sofort beachten:**
-- `resources/viewmodel.cfg` ist **untracked**, wird aber vom Spiel geladen (`viewmodel_tuner.gd`). Ohne die Datei nutzt ein frischer Klon Standardwerte für Waffen-/Armlage. Mit dem Nutzer klären und vermutlich committen.
-- Nach den Bot-Änderungen 311 Prüfungen bestanden, nach den letzten Gore-Änderungen Smoke und LAN mit 131 Prüfungen bestanden. Godot meldet beim Beenden noch offene Ressourcen.
+- Der Windows-Export enthält die versionierten Handpositionen aus `resources/viewmodel.cfg`.
+- 318 Prüfungen in sieben Tests bestanden. Tests beenden über GameManager.quit_game(exit_code), damit laufende Sounds freigegeben werden. Im letzten ausführlichen Lauf keine offenen Ressourcen beim Beenden. Headless-Materialmeldungen und Navmesh-Rundungswarnung getrennt prüfen.
+- Neon Foundry hat zwei zerstörbare Lichttafeln und zwei Kisten. Explosionen zeigen Rauch und Funken, ab Grafikstufe Hoch bei aktiven Kameraeffekten auch Hitzeflimmern. GPU-Median bei 1280 × 720 ohne Bots auf RTX 4070 Laptop im Testausschnitt 2,36 ms ohne und 3,30 ms mit überlappenden Explosionen. Messung im vollen Match offen.
 - `README.md` ist teilweise veraltet (Projektstruktur nennt Ordner `Booter/`, nur 3 Waffen/alte Szenen, Bot-Zustandsmaschine statt Utility-AI, Würfel-Gib, „Nächste Schritte“ längst erledigt, Quad-Drop „nicht im Netzspiel“ gilt seit `1deaecc` nicht mehr). `CHANGES.md` endet bei Runde 27; neuere Änderungen stehen nur in den Commit-Nachrichten.
 
 **Offen laut Roadmap:**

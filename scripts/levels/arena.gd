@@ -46,8 +46,9 @@ func _ready() -> void:
 	# Netzspiel: Bots laufen nur beim Host, Clients bekommen sie als Puppen (Net)
 	if not Net.is_client():
 		_spawn_bots()
-	_add_map_reverb()
-	GameManager.play_music(scene_file_path.get_file().get_basename())
+	var map_id := scene_file_path.get_file().get_basename()
+	preload("res://scripts/levels/scenery.gd").install(self, map_id)
+	GameManager.play_music(map_id)
 	GameManager.apply_graphics(self)
 	GameManager.start_match()
 	Net.on_level_ready(self)
@@ -232,18 +233,3 @@ func _spawn_spot_ok(space: PhysicsDirectSpaceState3D, pos: Vector3, blocked: Arr
 	body.transform = Transform3D(Basis(), pos + Vector3.UP * 0.2)
 	body.collision_mask = mask
 	return space.intersect_shape(body, 1).is_empty()
-
-
-## Maps ohne eigene Hall-Zonen: eine Zone ueber die ganze Map (Art aus GameManager.MAPS)
-func _add_map_reverb() -> void:
-	if has_node("ReverbZones"):
-		return
-	for map_info in GameManager.MAPS:
-		if map_info.scene == scene_file_path and map_info.has("reverb"):
-			var zone := ReverbZone.new()
-			zone.kind = map_info.reverb
-			var shape := CollisionShape3D.new()
-			shape.shape = BoxShape3D.new()
-			shape.shape.size = Vector3(400.0, 200.0, 400.0)
-			zone.add_child(shape)
-			add_child(zone)

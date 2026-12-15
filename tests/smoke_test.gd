@@ -584,12 +584,12 @@ func run() -> void:
 	var holes: int = current_scene.find_children("*", "BulletHole", false, false).size()
 	check(holes == hole_script.pool_size, "Einschussloecher begrenzt (%d)" % holes)
 
-	# Hall: Busse angelegt, Testarena hat eine Raum-Zone, 3D-Sounds sehen die Zonen
-	check(AudioServer.get_bus_index("Hall Raum") >= 0 and AudioServer.get_bus_index("Hall Halle") >= 0, "Hall-Busse angelegt")
-	check(current_scene.find_children("*", "ReverbZone", false, false).size() == 1, "Testarena hat eine Hall-Zone")
+	check(AudioServer.get_bus_index("Hall Raum") == -1 and AudioServer.get_bus_index("Hall Halle") == -1, "Keine Hall-Busse")
+	for bus in ["Music", "SFX"]:
+		check(AudioServer.get_bus_effect_count(AudioServer.get_bus_index(bus)) == 0, bus + " ohne Hall und Tiefpass")
 	var probe := AudioStreamPlayer3D.new()
 	current_scene.add_child(probe)
-	check(probe.area_mask & (1 << 6) != 0 and probe.bus == &"SFX", "3D-Sounds hallen in den Zonen")
+	check((probe.area_mask & Layers.AUDIO_ZONES) == 0 and probe.bus == &"SFX", "3D-Sounds direkt auf SFX")
 	probe.queue_free()
 
 	# Hauptmenue: CTF zeigt das Capture-Limit, "Beliebig" uebernimmt den Wert aus dem Zahlenfeld
@@ -620,4 +620,4 @@ func run() -> void:
 	gm.capture_limit = old_capture
 
 	print("FEHLER: ", fails)
-	quit(1 if fails > 0 else 0)
+	await gm.quit_game(1 if fails > 0 else 0)

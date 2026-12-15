@@ -70,6 +70,8 @@ head = '''[gd_scene format=3]
 [ext_resource type="AudioStream" path="res://assets/sounds/foundry_press.wav" id="22_press"]
 [ext_resource type="AudioStream" path="res://assets/sounds/foundry_steam.wav" id="23_steam"]
 [ext_resource type="PackedScene" path="res://scenes/effects/foundry_vent.tscn" id="24_vent"]
+[ext_resource type="Script" path="res://scripts/props/glass_pane.gd" id="25_glass"]
+[ext_resource type="PackedScene" path="res://scenes/props/physics_crate.tscn" id="26_crate"]
 [ext_resource type="PackedScene" uid="uid://bplayer_character_001" path="res://scenes/player.tscn" id="2_player"]
 [ext_resource type="PackedScene" uid="uid://ammo_pickup_001" path="res://scenes/items/ammo_pickup.tscn" id="4_ammo"]
 [ext_resource type="PackedScene" uid="uid://health_pickup_001" path="res://scenes/items/health_pickup.tscn" id="5_health"]
@@ -192,6 +194,16 @@ for name, pos, c, energy, rng in LIGHTS:
     body += (f'[node name="{name}" type="OmniLight3D" parent="Lights"]\ntransform = {tf(*pos)}\n'
              f'light_color = Color({c[0]}, {c[1]}, {c[2]}, 1)\nlight_energy = {energy}\n'
              f'light_volumetric_fog_energy = 2.0\nomni_range = {rng}\n\n')
+
+body += '[node name="Props" type="Node3D" parent="."]\n\n'
+for side, zone, color in [(1, 'East', '1, 0.42, 0.12'), (-1, 'West', '0.1, 0.8, 1')]:
+    # Buendig an der Durchgangswand, ausserhalb des Laufwegs.
+    body += (f'[node name="Panel{zone}" type="StaticBody3D" parent="Props"]\n'
+             f'transform = {tf(side*17.65, 1.85, -side*5.8, -90*side)}\n'
+             f'script = ExtResource("25_glass")\nsize = Vector3(3.6, 0.65, 0.08)\n'
+             f'tint = Color({color}, 1)\nlit = true\n\n')
+    body += (f'[node name="Crate{zone}" parent="Props" instance=ExtResource("26_crate")]\n'
+             f'transform = {tf(side*8, 0.51, side*16.4, 10)}\n\n')
 
 body += '[node name="Sectors" type="Node3D" parent="."]\n\n'
 for side, number, title in [(1, '01', 'PRESSE'), (-1, '02', 'DAMPF')]:

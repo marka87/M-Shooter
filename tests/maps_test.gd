@@ -43,6 +43,10 @@ func run() -> void:
 		change_scene_to_file("res://levels/%s.tscn" % map_id)
 		await create_timer(1.0).timeout
 		var level := current_scene
+		var decor := level.get_node("Scenery")
+		var ambience := decor.get_node("Ambience") as AudioStreamPlayer
+		check(ambience.playing and ambience.bus == &"SFX" and ambience.stream.loop_mode == AudioStreamWAV.LOOP_FORWARD
+			and decor.find_children("*","CollisionObject3D",true,false).is_empty(), "%s: Umgebung mit Ton und ohne Kollision" % map_id)
 		check(gm._music.playing and gm._music.stream.resource_path.ends_with(map_id + ".wav"), "%s: eigene Musik (%s)" % [map_id, gm._music.stream.resource_path.get_file()])
 		var spawns: Array = level.get_node("SpawnPoints").get_children()
 		var max_players: int = gm.MAPS.filter(func(m): return m.scene.ends_with(map_id + ".tscn"))[0].max_players
@@ -93,4 +97,4 @@ func run() -> void:
 	gm.game_mode = orig[4]
 	gm.bot_skill = orig[5]
 	print("FEHLER: ", fails)
-	quit(1 if fails > 0 else 0)
+	await gm.quit_game(1 if fails > 0 else 0)

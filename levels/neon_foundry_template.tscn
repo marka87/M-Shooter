@@ -5,6 +5,8 @@
 [ext_resource type="AudioStream" path="res://assets/sounds/foundry_press.wav" id="22_press"]
 [ext_resource type="AudioStream" path="res://assets/sounds/foundry_steam.wav" id="23_steam"]
 [ext_resource type="PackedScene" path="res://scenes/effects/foundry_vent.tscn" id="24_vent"]
+[ext_resource type="Script" path="res://scripts/props/glass_pane.gd" id="25_glass"]
+[ext_resource type="PackedScene" path="res://scenes/props/physics_crate.tscn" id="26_crate"]
 [ext_resource type="PackedScene" uid="uid://bplayer_character_001" path="res://scenes/player.tscn" id="2_player"]
 [ext_resource type="PackedScene" uid="uid://ammo_pickup_001" path="res://scenes/items/ammo_pickup.tscn" id="4_ammo"]
 [ext_resource type="PackedScene" uid="uid://health_pickup_001" path="res://scenes/items/health_pickup.tscn" id="5_health"]
@@ -274,6 +276,28 @@ light_color = Color(0.2, 0.85, 1, 1)
 light_energy = 2.0
 light_volumetric_fog_energy = 2.0
 omni_range = 9
+
+[node name="Props" type="Node3D" parent="."]
+
+[node name="PanelEast" type="StaticBody3D" parent="Props"]
+transform = Transform3D(0.000000, 0, -1.000000, 0, 1, 0, 1.000000, 0, 0.000000, 17.65, 1.85, -5.8)
+script = ExtResource("25_glass")
+size = Vector3(3.6, 0.65, 0.08)
+tint = Color(1, 0.42, 0.12, 1)
+lit = true
+
+[node name="CrateEast" parent="Props" instance=ExtResource("26_crate")]
+transform = Transform3D(0.984808, 0, 0.173648, 0, 1, 0, -0.173648, 0, 0.984808, 8, 0.51, 16.4)
+
+[node name="PanelWest" type="StaticBody3D" parent="Props"]
+transform = Transform3D(0.000000, 0, 1.000000, 0, 1, 0, -1.000000, 0, 0.000000, -17.65, 1.85, 5.8)
+script = ExtResource("25_glass")
+size = Vector3(3.6, 0.65, 0.08)
+tint = Color(0.1, 0.8, 1, 1)
+lit = true
+
+[node name="CrateWest" parent="Props" instance=ExtResource("26_crate")]
+transform = Transform3D(0.984808, 0, 0.173648, 0, 1, 0, -0.173648, 0, 0.984808, -8, 0.51, -16.4)
 
 [node name="Sectors" type="Node3D" parent="."]
 

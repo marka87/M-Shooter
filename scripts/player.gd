@@ -124,7 +124,7 @@ func _ready() -> void:
 	tuner.hands = hands
 	add_child(tuner)
 
-	# 3D ohne Abstand und Richtung: klingt wie 2D, hallt aber in Raeumen (ReverbZone)
+	# Eigene Schritte ohne Abstand und Richtung wiedergeben
 	_step_audio = AudioStreamPlayer3D.new()
 	_step_audio.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
 	_step_audio.panning_strength = 0.0

@@ -6,6 +6,7 @@ class_name GlassPane
 
 @export var size: Vector3 = Vector3(4.0, 3.0, 0.08)
 @export var max_health: float = 25.0
+@export var lit := false
 @export var tint: Color = Color(0.4, 0.85, 1.0)
 
 var _health: float
@@ -30,6 +31,14 @@ func _ready() -> void:
 	_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_mesh)
 	_add_frame()
+	if lit:
+		var lamp := OmniLight3D.new()
+		lamp.name = "Lamp"
+		lamp.light_color = tint
+		lamp.light_energy = 2.8
+		lamp.omni_range = 5.5
+		lamp.position.z = 0.6
+		_mesh.add_child(lamp)
 
 
 func take_damage(info: DamageInfo) -> void:

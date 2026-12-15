@@ -98,7 +98,7 @@ Der aktuelle Stand sind einfache Meshes und prozedurale Effekte. Für einen mode
 |---|---|---|
 | 4.1 | ✅ Hochwertige Sounds per Generator (`tools/make_sounds.py`). Prozedurale 8-Bit-Sounds durch echte Samples ersetzen (eigene Aufnahmen, sfxr/jsfxr, CC0 von freesound.org). `SoundGenerator` kann als Fallback bleiben | M |
 | 4.2 | ✅ **Ansager**: „Double Kill“, „Killing Spree“, „Headshot“, „Flag taken“, Countdown „3, 2, 1, Fight!“ | M |
-| 4.3 | ✅ Busse Music, Announcer und SFX (mit Hall), Regler für Musik und Effekte; kein UI-Bus, weil es keine UI-Sounds gibt. Audio-Busse (SFX, Musik, Ansager, UI) mit eigenem Lautstärke-Regler und Hall in großen Räumen | S |
+| 4.3 | ✅ Separate Lautstärken für Musik und Effekte. Direkter 3D-Klang ohne Zusatzhall und ohne Musik-Tiefpass. | S |
 | 4.4 | ✅ teilweise: ein Synthwave-Loop für alles. Musik: treibender Industrial/Electro-Track pro Map, Menü-Musik | M |
 | 4.5 | ✅ Positionelles Audio verbessern: Schritte von Gegnern hörbar (wichtig für Arena-Taktik) | S |
 

@@ -136,4 +136,4 @@ func run() -> void:
 		check(bot.health.is_dead, "Bot stirbt bei Railgun-Treffer")
 
 	print("FEHLER: ", fails)
-	quit(fails)
+	await gm.quit_game(fails)

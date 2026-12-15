@@ -1,4 +1,7 @@
 shader_type spatial;
+uniform sampler2D patina : repeat_enable, filter_linear_mipmap;
+uniform int district = 0;
+uniform vec3 trim : source_color;
 
 // Arena-Oberflaeche mit leuchtendem Raster (Sci-Fi-Look, hilft beim Einschaetzen von Abstaenden).
 // Das Raster liegt in Weltkoordinaten (triplanar), dadurch passt es ueber alle Bloecke hinweg.
@@ -54,4 +57,31 @@ void fragment() {
 	EMISSION = line_color * line * line_emission;
 	ROUGHNESS = roughness_value;
 	METALLIC = metallic_value;
+	if (district > 0) {
+		vec2 uv = p / vec2(3.0,1.5);
+		vec2 edge = abs(fract(uv+0.5)-0.5)*vec2(3.0,1.5);
+		float dist = min(edge.x,edge.y);
+		float aa = max(0.002,0.5*length(fwidth(p)));
+		float cut = 1.0-smoothstep(0.014-aa,0.014+aa,dist);
+		float lip = 1.0-smoothstep(0.026-aa,0.026+aa,dist);
+		float pin = 1.0-smoothstep(0.042-aa,0.042+aa,length(edge-0.12));
+		float wear = texture(patina,p*0.15).r;
+		float brush = texture(patina,p*vec2(0.23,1.8)).r;
+		vec3 steel = mix(vec3(0.075,0.095,0.135),base_color,0.33)+trim*0.035;
+		steel *= (0.32+wear*0.8+brush*0.42)*(1.0+lip*0.8-cut*1.72-pin*0.78);
+		float paint = smoothstep(0.34,0.51,wear)*minor;
+		ALBEDO = mix(steel,trim,paint*0.42);
+		EMISSION = steel*0.16 + mix(trim,line_color,0.32)*line*0.39;
+		ROUGHNESS = 0.26+wear*0.48;
+		if (district == 5) {
+			float moss = smoothstep(0.48,0.66,wear+brush*0.12);
+			ALBEDO = mix(steel+vec3(0.19,0.052,0.012)*brush,vec3(0.064,0.12,0.03),moss);
+			ROUGHNESS = mix(0.12,0.89,moss);
+			EMISSION *= 0.33;
+		}
+		if (district == 7) {
+			float scan = fract((p.y-TIME*2.0)*0.065);
+			EMISSION += trim * (0.35*minor+0.55*smoothstep(0.945,1.0,scan));
+		}
+	}
 }

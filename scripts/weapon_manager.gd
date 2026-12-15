@@ -66,9 +66,26 @@ func _ready() -> void:
 ## Sonst sind sie in dunklen Ecken fast schwarz. Das Licht wirkt nur auf diesen Layer,
 ## die Welt bleibt unveraendert. Schatten der Waffen sind aus (wirken sonst falsch).
 const VIEWMODEL_LAYER: int = 1 << 1
+const USE_FLUX := true  # false: bisherige Graphit-Optik
 
 func _setup_viewmodel_lighting() -> void:
+	if USE_FLUX:
+		for weapon in weapons:
+			var id := &"flux" if weapon.weapon_id == &"machine_gun" else weapon.weapon_id
+			var path := "res://assets/weapons/%s.res" % id
+			if not ResourceLoader.exists(path):
+				continue
+			var model := weapon.get_node("Model")
+			model.get_node("Mesh").hide()
+			var flux := MeshInstance3D.new()
+			flux.name = "Flux"
+			flux.mesh = load(path)
+			model.add_child(flux)
 	_apply_viewmodel_layer(self)
+	if not USE_FLUX:
+		for weapon in weapons:
+			if weapon.weapon_id == &"machine_gun":
+				_style_machine_gun(weapon.get_node("Model"))
 	var light := OmniLight3D.new()
 	light.name = "ViewmodelLight"
 	light.light_cull_mask = VIEWMODEL_LAYER
@@ -78,6 +95,31 @@ func _setup_viewmodel_lighting() -> void:
 	light.shadow_enabled = false
 	camera.add_child.call_deferred(light)
 	light.position = Vector3(0.5, 0.45, 0.2)
+
+
+## Nur die bereits kopierten Ego-Materialien bearbeiten, die Bot-Modelle bleiben unveraendert.
+func _style_machine_gun(model: Node3D) -> void:
+	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		for i in mesh.mesh.get_surface_count():
+			var mat := mesh.get_surface_override_material(i) as StandardMaterial3D
+			if not mat:
+				continue
+			if mat.emission_enabled:
+				mat.uv1_triplanar = true
+				mat.uv1_scale = Vector3(800, 1, 1)
+				mat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+				mat.emission_texture = load("res://assets/weapons/amber_cells.svg")
+				mat.albedo_texture = mat.emission_texture
+				mat.emission = Color(1.0, 0.46, 0.08)
+				mat.emission_energy_multiplier = 1.15
+				mat.albedo_color = Color(0.75, 0.23, 0.04)
+				continue
+			mat.albedo_texture = preload("res://assets/weapons/graphite.tres")
+			mat.uv1_triplanar = true
+			mat.uv1_scale = Vector3(55, 250, 250)
+			mat.metallic = 0.58
+			mat.roughness = 0.39
+			mat.albedo_color = Color.WHITE if mesh.mesh.surface_get_material(i).resource_name == "White" else Color(0.54, 0.59, 0.66)
 
 
 ## Tiefe der Ego-Waffe und -Arme zur Kamera hin gestaucht: Sie tauchen nicht mehr in Waende und Gelaender

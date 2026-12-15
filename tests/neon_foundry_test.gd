@@ -45,6 +45,11 @@ func run() -> void:
 	change_scene_to_file("res://levels/neon_foundry.tscn")
 	await create_timer(1.0).timeout
 	var player = gm.current_player
+	var panel = current_scene.get_node("Props/PanelEast")
+	var lamp := panel.find_child("Lamp", true, false) as OmniLight3D
+	check(lamp.is_visible_in_tree() and current_scene.has_node("Props/CrateWest"), "Lichttafel und Kisten vorhanden")
+	panel.destroy()
+	check(not lamp.is_visible_in_tree(), "Zerbrochene Tafel schaltet das Licht ab")
 	for sector in ["01", "02"]:
 		var gate := current_scene.get_node("Sectors/Gate" + sector + "Code") as Label3D
 		var tower := current_scene.get_node("Sectors/Tower" + sector + "Code") as Label3D
@@ -342,4 +347,4 @@ func run() -> void:
 	gm.frag_limit = orig_frag_limit
 	gm.time_limit_minutes = orig_time_limit
 	print("FEHLER: ", fails)
-	quit(1 if fails > 0 else 0)
+	await gm.quit_game(1 if fails > 0 else 0)

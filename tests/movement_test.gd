@@ -270,6 +270,9 @@ func run() -> void:
 	current_scene.add_child(explosion)
 	await process_frame
 	check(player.camera_feedback._trauma > 0.1, "Explosion in der Naehe: Wackeln (%.2f)" % player.camera_feedback._trauma)
+	await create_timer(0.42).timeout
+	check(not explosion.get_node("BlastSphere/Heat").is_visible_in_tree() and explosion.get_node("Smoke").lifetime > 0.42,
+		"Explosionsblitz verblasst vor dem Rauch")
 
 	# Kamera-Effekte aus -> Kamera bleibt ruhig
 	gm.camera_effects = false
@@ -289,4 +292,4 @@ func run() -> void:
 	gm.match_countdown = orig[3]
 	gm.camera_effects = orig[4]
 	print("FEHLER: ", fails)
-	quit(1 if fails > 0 else 0)
+	await gm.quit_game(1 if fails > 0 else 0)

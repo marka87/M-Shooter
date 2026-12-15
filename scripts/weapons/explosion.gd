@@ -28,6 +28,12 @@ func _ready() -> void:
 	
 	if tint.a > 0.0:
 		_apply_tint()
+	var camera := get_viewport().get_camera_3d()
+	var heat := $BlastSphere/Heat as MeshInstance3D
+	heat.visible = GameManager.graphics_preset >= 2 and GameManager.camera_effects and camera != null
+	if heat.visible:
+		heat.global_basis = camera.global_basis.orthonormalized()
+	$Smoke.amount_ratio = 0.5 if GameManager.graphics_preset < 2 else 1.0
 
 	# Partikel starten
 	if particles:
@@ -44,7 +50,10 @@ func _ready() -> void:
 	var tween := create_tween()
 	blast_sphere.scale = Vector3(0.2, 0.2, 0.2)
 	tween.parallel().tween_property(blast_sphere, "scale", Vector3.ONE * (blast_radius * 0.8), 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tween.parallel().tween_property(light, "light_energy", 0.0, 0.45)
+	tween.parallel().tween_property(blast_sphere, "transparency", 1.0, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.parallel().tween_property(heat, "transparency", 1.0, 0.35)
+	tween.parallel().tween_callback(blast_sphere.hide).set_delay(0.35)
+	tween.parallel().tween_property(light, "light_energy", 0.0, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	
 	# Nach Ablauf der Effekte entfernen
 	get_tree().create_timer(1.2, false).timeout.connect(queue_free)
