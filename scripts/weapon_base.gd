@@ -11,8 +11,6 @@ signal ammo_changed(current: int, max_val: int)
 @export_group("Waffen-Eigenschaften")
 ## Werte der Waffe (res://resources/weapons/*.tres)
 @export var data: WeaponData
-## Wie schnell die Waffe nach dem Rueckstoss zurueckkehrt
-@export var recoil_recovery_speed: float = 12.0
 ## Dauer des Hochziehens beim Waffenwechsel (s, kurz wie in Quake 3); so lange feuert die Waffe nicht
 const RAISE_TIME: float = 0.15
 
@@ -43,7 +41,7 @@ const PROJECTILE_REACH: float = 1.0
 # Interner Zustand
 var cooldown_timer: float = 0.0
 var initial_position: Vector3 = Vector3.ZERO
-var current_recoil: float = 0.0
+var _recoil_phase: float = 0.0
 var initial_rotation: Vector3 = Vector3.ZERO
 # Muendungslicht in der Waffenfarbe, blitzt bei jedem Schuss auf (MG und Shotgun haben eigenes Feuer)
 var _muzzle_light: OmniLight3D = null
@@ -84,12 +82,15 @@ func _process(delta: float) -> void:
 		cooldown_timer -= delta
 	
 	# Rueckstoss weich zurueckfedern, beim Waffenwechsel von unten hochschwenken
-	if current_recoil > 0.0 or _raise > 0.0:
-		current_recoil = maxf(current_recoil - delta * recoil_recovery_speed, 0.0)
+	if _recoil_phase > 0.0 or _raise > 0.0:
+		# Kurze Impulse bei Dauerfeuer, bis zu 240 ms bei schweren Modellen.
+		var duration := clampf(recoil_distance * 1.5, 0.075, 0.24)
+		_recoil_phase = maxf(_recoil_phase - delta / duration, 0.0)
+		var kick := recoil_distance * _recoil_phase * _recoil_phase
 		_raise = maxf(_raise - delta / RAISE_TIME, 0.0)
 		var drop: float = _raise * _raise
-		position = initial_position + Vector3(0.0, -0.3 * drop, current_recoil)
-		rotation = initial_rotation + Vector3(-0.7 * drop, 0.0, 0.0)
+		position = initial_position + Vector3(0.0, -0.3 * drop, kick * 0.4)
+		rotation = initial_rotation + Vector3(0.75 * kick - 0.7 * drop, 0.0, 0.0)
 
 
 ## Prueft, ob die Waffe feuerbereit ist
@@ -120,7 +121,7 @@ func try_fire(shooter: Node3D, camera: Node3D) -> bool:
 	ammo_changed.emit(current_ammo, max_ammo)
 	
 	# Optischer Rueckstoss
-	current_recoil = recoil_distance
+	_recoil_phase = 1.0
 	
 	# Spezifische Schuss-Implementierung der Waffe ausfuehren
 	_on_fire(shooter, camera)
@@ -144,7 +145,7 @@ func try_fire_alt(shooter: Node3D, camera: Node3D) -> bool:
 	current_ammo -= data.alt_ammo_cost
 	cooldown_timer += data.alt_cooldown
 	ammo_changed.emit(current_ammo, max_ammo)
-	current_recoil = recoil_distance
+	_recoil_phase = 1.0
 	_on_fire_alt(shooter, camera)
 	_pulse_muzzle()
 	fired.emit()
@@ -172,6 +173,7 @@ func _on_fire_alt(_shooter: Node3D, _camera: Node3D) -> void:
 ## Waffe ausruesten
 func equip() -> void:
 	show()
+	_recoil_phase = 0.0
 	_raise = 1.0
 	cooldown_timer = maxf(cooldown_timer, RAISE_TIME)
 	ammo_changed.emit(current_ammo, max_ammo)

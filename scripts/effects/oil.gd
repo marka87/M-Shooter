@@ -5,16 +5,22 @@ class_name Oil
 ## an Boden und Waenden (in Schussrichtung), Tote eine Lache. Grosse Treffer zerlegen die Figur in Teile
 ## (Kopf, Arme, Beine, Rumpf), die herumspringen, und rundherum spritzt es. Flecken teilen sich einen Pool.
 
+const LEVELS := ["Aus", "Nur Öl", "Voll"]
+const FULL := 2
+static var level := FULL
 const POOL_SIZE := 90
 const STAY_SECONDS := 40.0
 ## Hoechstens so viele Spritzer-Partikel gleichzeitig (MG-Dauerfeuer auf viele Bots)
 const MAX_SPRAYS := 24
 const PART_SECONDS := 10.0
+const MAX_PARTS := 88
 ## Koerperteile beim Zerlegen: Mesh, Groesse, Hoehe ueber den Fuessen
 const PARTS := [
 	["sphere", Vector3(0.32, 0.32, 0.32), 1.65], ["box", Vector3(0.42, 0.34, 0.24), 1.3], ["box", Vector3(0.36, 0.3, 0.22), 1.0],
-	["capsule", Vector3(0.1, 0.62, 0.1), 1.25], ["capsule", Vector3(0.1, 0.62, 0.1), 1.25],
-	["capsule", Vector3(0.12, 0.8, 0.12), 0.5], ["capsule", Vector3(0.12, 0.8, 0.12), 0.5],
+	["arm", Vector3(0.09, 0.67, 0.09), 1.3], ["arm", Vector3(0.09, 0.67, 0.09), 1.3],
+	["box", Vector3(0.15, 0.16, 0.1), 1.0], ["box", Vector3(0.15, 0.16, 0.1), 1.0],
+	["capsule", Vector3(0.12, 0.43, 0.12), 0.68], ["capsule", Vector3(0.12, 0.43, 0.12), 0.68],
+	["box", Vector3(0.18, 0.39, 0.2), 0.3], ["box", Vector3(0.18, 0.39, 0.2), 0.3],
 ]
 
 static var _pool: Array[Decal] = []
@@ -26,7 +32,7 @@ static var _drop_mesh: SphereMesh
 
 ## Treffer: Tropfen in Schussrichtung, Flecken dort, wo sie auftreffen (Wand dahinter, Boden darunter)
 static func spray(parent: Node, pos: Vector3, dir: Vector3, amount: float) -> void:
-	if not parent.is_inside_tree():
+	if level == 0 or not parent.is_inside_tree():
 		return
 	var d := dir.normalized() if dir.length_squared() > 0.01 else Vector3.UP
 	if _sprays < MAX_SPRAYS:
@@ -42,6 +48,8 @@ static func spray(parent: Node, pos: Vector3, dir: Vector3, amount: float) -> vo
 
 ## Lache unter einer Leiche (Boden bis 3 m darunter)
 static func pool(parent: Node, pos: Vector3) -> void:
+	if level == 0:
+		return
 	var space := parent.get_viewport().find_world_3d().direct_space_state
 	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(pos + Vector3.UP * 0.5, pos + Vector3.DOWN * 3.0, Layers.WORLD))
 	if hit:
@@ -57,8 +65,20 @@ static func gib(parent: Node, feet: Vector3, color: Color, push: Vector3) -> voi
 	mat.emission_enabled = true
 	mat.emission = color
 	mat.emission_energy_multiplier = 0.5
+	var old := parent.get_tree().get_nodes_in_group(&"robot_debris")
+	for i in maxi(0, old.size() + PARTS.size() - MAX_PARTS):
+		old[i].remove_from_group(&"robot_debris")
+		old[i].queue_free()
+	var bounce := PhysicsMaterial.new()
+	bounce.bounce = 0.42
+	var angle := randf() * TAU
 	for part in PARTS:
 		var body := RigidBody3D.new()
+		body.add_to_group(&"robot_debris")
+		body.physics_material_override = bounce
+		body.contact_monitor = true
+		body.max_contacts_reported = 1
+		body.body_entered.connect(_impact.bind(body), CONNECT_ONE_SHOT | CONNECT_DEFERRED)
 		body.collision_layer = 0  # niemand stolpert darueber, Schuesse fliegen durch
 		body.collision_mask = Layers.WORLD | Layers.PROPS
 		var mesh_inst := MeshInstance3D.new()
@@ -71,13 +91,30 @@ static func gib(parent: Node, feet: Vector3, color: Color, push: Vector3) -> voi
 				mesh_inst.mesh.height = s.x
 				shape.shape = SphereShape3D.new()
 				shape.shape.radius = s.x / 2.0
-			"capsule":
+			"arm", "capsule":
 				mesh_inst.mesh = CapsuleMesh.new()
 				mesh_inst.mesh.radius = s.x
 				mesh_inst.mesh.height = s.y
 				shape.shape = CapsuleShape3D.new()
 				shape.shape.radius = s.x
 				shape.shape.height = s.y
+				if part[0] == "arm":
+					body.add_to_group(&"robot_arms")
+					var joint := MeshInstance3D.new()
+					var ball := SphereMesh.new()
+					ball.radius = 0.13
+					ball.height = 0.26
+					joint.mesh = ball
+					joint.position.y = 0.23
+					var sleeve := MeshInstance3D.new()
+					var shell := BoxMesh.new()
+					shell.size = Vector3(0.2, 0.26, 0.21)
+					sleeve.mesh = shell
+					sleeve.position.y = -0.17
+					sleeve.material_override = mat
+					for piece in [joint, sleeve]:
+						piece.layers = BulletHole.DYNAMIC_LAYER
+						mesh_inst.add_child(piece)
 			_:
 				mesh_inst.mesh = BoxMesh.new()
 				mesh_inst.mesh.size = s
@@ -90,14 +127,19 @@ static func gib(parent: Node, feet: Vector3, color: Color, push: Vector3) -> voi
 		parent.add_child(body)
 		body.global_position = feet + Vector3(randf_range(-0.2, 0.2), part[2], randf_range(-0.2, 0.2))
 		body.rotation = Vector3(randf(), randf(), randf()) * TAU
-		var out := Vector3(randf_range(-1.0, 1.0), randf_range(0.6, 1.4), randf_range(-1.0, 1.0))
-		body.linear_velocity = push * 0.5 + out * randf_range(3.0, 7.0)
+		# Die beiden Spuren sind bereits ueber MAX_PARTS begrenzt.
+		if part[0] == "arm":
+			_spawn_drops(body, body.global_position, Vector3.DOWN, 26, 45.0, true)
+		angle += TAU / PARTS.size()
+		var out := Vector3(cos(angle), randf_range(0.55, 1.15), sin(angle))
+		body.linear_velocity = push * 0.5 + out * randf_range(5.0, 9.0)
 		body.angular_velocity = Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 10.0
 		var tween := body.create_tween()
 		tween.tween_interval(PART_SECONDS)
 		tween.tween_property(mesh_inst, "scale", Vector3.ZERO, 0.6)
 		tween.tween_callback(body.queue_free)
 	var center := feet + Vector3.UP * 1.0
+	_spawn_drops(parent, center, Vector3.UP, 36, 90.0, false, true)
 	if _sprays < MAX_SPRAYS:
 		_spawn_drops(parent, center, Vector3.UP, 60, 70.0)
 	var space := parent.get_viewport().find_world_3d().direct_space_state
@@ -107,6 +149,21 @@ static func gib(parent: Node, feet: Vector3, color: Color, push: Vector3) -> voi
 		if hit:
 			splat(parent, hit.position, hit.normal, randf_range(0.6, 1.4))
 	pool(parent, feet)
+
+
+static func _impact(_surface: Node, part: RigidBody3D) -> void:
+	if not is_instance_valid(part) or not part.is_inside_tree():
+		return
+	part.contact_monitor = false
+	if level != FULL:
+		return
+	var pos := part.global_position
+	if _sprays < MAX_SPRAYS:
+		_spawn_drops(part.get_parent(), pos, Vector3.UP, 9, 75.0)
+	var hit := part.get_world_3d().direct_space_state.intersect_ray(
+		PhysicsRayQueryParameters3D.create(pos, pos + Vector3.DOWN * 0.55, Layers.WORLD))
+	if hit:
+		splat(part.get_parent(), hit.position, hit.normal, randf_range(0.35, 0.8))
 
 
 ## Ein Oelfleck auf einer Flaeche; bei vollem Pool wandert der aelteste an die neue Stelle
@@ -165,7 +222,7 @@ static func _texture(glow: bool = false) -> GradientTexture2D:
 
 
 ## Glaenzende schwarze Tropfen als einmaliger Partikelstoss
-static func _spawn_drops(parent: Node, pos: Vector3, dir: Vector3, count: int, spread: float = 30.0) -> void:
+static func _spawn_drops(parent: Node, pos: Vector3, dir: Vector3, count: int, spread: float = 30.0, trail := false, sparks := false) -> void:
 	if _drop_mesh == null:
 		_drop_mesh = SphereMesh.new()
 		_drop_mesh.radius = 0.035
@@ -182,12 +239,20 @@ static func _spawn_drops(parent: Node, pos: Vector3, dir: Vector3, count: int, s
 		_drop_mesh.material = mat
 	var drops := GPUParticles3D.new()
 	drops.one_shot = true
-	drops.explosiveness = 0.95
+	drops.explosiveness = 0.0 if trail else 0.95
 	drops.amount = count
 	drops.lifetime = 0.9
 	drops.layers = BulletHole.DYNAMIC_LAYER
 	drops.draw_pass_1 = _drop_mesh
 	var process := ParticleProcessMaterial.new()
+	if sparks:
+		var ember := BoxMesh.new()
+		ember.size = Vector3(0.022, 0.16, 0.022)
+		ember.material = preload("res://assets/map_materials/neon/glow_orange.tres")
+		drops.draw_pass_1 = ember
+		process.particle_flag_align_y = true
+		drops.lifetime = 0.5
+	drops.visibility_aabb = AABB(Vector3(-12, -16, -12), Vector3(24, 28, 24))
 	process.direction = dir
 	process.spread = spread
 	process.initial_velocity_min = 2.5
@@ -199,7 +264,10 @@ static func _spawn_drops(parent: Node, pos: Vector3, dir: Vector3, count: int, s
 	parent.add_child(drops)
 	drops.global_position = pos
 	drops.emitting = true
-	_sprays += 1
-	# Beim Verlassen des Baums zaehlen, nicht bei finished: ein Mapwechsel loescht fliegende Tropfen ohne finished
-	drops.tree_exiting.connect(func(): _sprays -= 1)
-	drops.finished.connect(drops.queue_free)
+	if not trail and not sparks:
+		_sprays += 1
+		drops.tree_exiting.connect(func(): _sprays -= 1)
+	# Ohne Renderer kommt kein finished. Auch bei Kartenwechsel raeumt der Elternknoten auf.
+	var cleanup := drops.create_tween()
+	cleanup.tween_interval(drops.lifetime * (2.0 if trail else 1.1))
+	cleanup.tween_callback(drops.queue_free)

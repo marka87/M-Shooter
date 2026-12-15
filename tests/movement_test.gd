@@ -218,6 +218,24 @@ func run() -> void:
 	check(shotgun.position.y < shotgun.initial_position.y - 0.1 and not shotgun.can_fire(), "Waffenwechsel: Waffe unten, noch nicht feuerbereit")
 	await create_timer(0.25).timeout
 	check(shotgun.position.is_equal_approx(shotgun.initial_position) and shotgun.can_fire(), "Waffenwechsel: nach 0,15 s oben und feuerbereit")
+	wm.fire_current_weapon()
+	await create_timer(0.06).timeout
+	check(shotgun.position.z > shotgun.initial_position.z and shotgun.rotation.x > shotgun.initial_rotation.x,
+		"Ego-Modell federt nach hinten und kippt leicht hoch")
+	await create_timer(0.25).timeout
+	check(shotgun.position.is_equal_approx(shotgun.initial_position) and shotgun.rotation.is_equal_approx(shotgun.initial_rotation),
+		"Ego-Modell kehrt ohne Versatz in die Ruhelage zurueck")
+
+	var old_hitmarker: bool = gm.hitmarker_enabled
+	gm.hitmarker_enabled = true
+	player.enemy_hit.emit()
+	await create_timer(0.10).timeout
+	player.enemy_hit.emit()
+	await create_timer(0.09).timeout
+	check(player.hud.hitmarker.visible, "Zweiter Treffer verlaengert die Anzeige")
+	await create_timer(0.12).timeout
+	check(not player.hud.hitmarker.visible, "Trefferanzeige blendet nach letztem Treffer aus")
+	gm.hitmarker_enabled = old_hitmarker
 
 	# Rechte Maustaste bei Waffe ohne Alt-Feuer: halber Zoom, Waffe gestaucht (bleibt auf dem Bild gleich gross)
 	Input.action_press("shoot_alt")

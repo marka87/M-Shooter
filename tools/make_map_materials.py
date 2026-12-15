@@ -50,6 +50,8 @@ def preview(name, base, line=None):
     img.save(os.path.join(TEX_DIR, name + '.png'))
 
 
+preview('foundry_plate', (0.25, 0.3, 0.36), (0.08, 0.1, 0.13))
+
 for name, (base, line, cell, emission, width) in GRID.items():
     write(os.path.join(MAT_DIR, name + '.tres'), f'''[gd_resource type="ShaderMaterial" load_steps=2 format=3]
 

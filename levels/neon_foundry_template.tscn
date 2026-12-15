@@ -1,6 +1,10 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/levels/arena.gd" id="1_arena"]
+[ext_resource type="AudioStream" path="res://assets/sounds/foundry_motor.wav" id="21_motor"]
+[ext_resource type="AudioStream" path="res://assets/sounds/foundry_press.wav" id="22_press"]
+[ext_resource type="AudioStream" path="res://assets/sounds/foundry_steam.wav" id="23_steam"]
+[ext_resource type="PackedScene" path="res://scenes/effects/foundry_vent.tscn" id="24_vent"]
 [ext_resource type="PackedScene" uid="uid://bplayer_character_001" path="res://scenes/player.tscn" id="2_player"]
 [ext_resource type="PackedScene" uid="uid://ammo_pickup_001" path="res://scenes/items/ammo_pickup.tscn" id="4_ammo"]
 [ext_resource type="PackedScene" uid="uid://health_pickup_001" path="res://scenes/items/health_pickup.tscn" id="5_health"]
@@ -270,3 +274,109 @@ light_color = Color(0.2, 0.85, 1, 1)
 light_energy = 2.0
 light_volumetric_fog_energy = 2.0
 omni_range = 9
+
+[node name="Sectors" type="Node3D" parent="."]
+
+[node name="Gate01Code" type="Label3D" parent="Sectors"]
+transform = Transform3D(0.000000, 0, -1.000000, 0, 1, 0, 1.000000, 0, 0.000000, 17.73, 1.94, 5.85)
+text = "NF 01"
+font_size = 115
+pixel_size = 0.012
+outline_size = 0
+modulate = Color(0.82, 0.89, 0.92, 0.86)
+
+[node name="Gate01Title" type="Label3D" parent="Sectors"]
+transform = Transform3D(0.000000, 0, -1.000000, 0, 1, 0, 1.000000, 0, 0.000000, 17.73, 0.9199999999999999, 5.85)
+text = "PRESSE"
+font_size = 32
+pixel_size = 0.012
+outline_size = 0
+modulate = Color(0.82, 0.89, 0.92, 0.86)
+
+[node name="Tower01Code" type="Label3D" parent="Sectors"]
+transform = Transform3D(0.000000, 0, -1.000000, 0, 1, 0, 1.000000, 0, 0.000000, 31.97, 11.65, -20)
+text = "NF 01"
+font_size = 115
+pixel_size = 0.022
+outline_size = 0
+modulate = Color(0.82, 0.89, 0.92, 0.86)
+
+[node name="Tower01Title" type="Label3D" parent="Sectors"]
+transform = Transform3D(0.000000, 0, -1.000000, 0, 1, 0, 1.000000, 0, 0.000000, 31.97, 9.780000000000001, -20)
+text = "PRESSE"
+font_size = 32
+pixel_size = 0.022
+outline_size = 0
+modulate = Color(0.82, 0.89, 0.92, 0.86)
+
+[node name="Gate02Code" type="Label3D" parent="Sectors"]
+transform = Transform3D(0.000000, 0, 1.000000, 0, 1, 0, -1.000000, 0, 0.000000, -17.73, 1.94, -5.85)
+text = "NF 02"
+font_size = 115
+pixel_size = 0.012
+outline_size = 0
+modulate = Color(0.82, 0.89, 0.92, 0.86)
+
+[node name="Gate02Title" type="Label3D" parent="Sectors"]
+transform = Transform3D(0.000000, 0, 1.000000, 0, 1, 0, -1.000000, 0, 0.000000, -17.73, 0.9199999999999999, -5.85)
+text = "DAMPF"
+font_size = 32
+pixel_size = 0.012
+outline_size = 0
+modulate = Color(0.82, 0.89, 0.92, 0.86)
+
+[node name="Tower02Code" type="Label3D" parent="Sectors"]
+transform = Transform3D(0.000000, 0, 1.000000, 0, 1, 0, -1.000000, 0, 0.000000, -31.97, 11.65, 20)
+text = "NF 02"
+font_size = 115
+pixel_size = 0.022
+outline_size = 0
+modulate = Color(0.82, 0.89, 0.92, 0.86)
+
+[node name="Tower02Title" type="Label3D" parent="Sectors"]
+transform = Transform3D(0.000000, 0, 1.000000, 0, 1, 0, -1.000000, 0, 0.000000, -31.97, 9.780000000000001, 20)
+text = "DAMPF"
+font_size = 32
+pixel_size = 0.022
+outline_size = 0
+modulate = Color(0.82, 0.89, 0.92, 0.86)
+
+[node name="Ambience" type="Node3D" parent="."]
+
+[node name="Motor" type="AudioStreamPlayer3D" parent="Ambience"]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, 0, 3.5, 0)
+stream = ExtResource("21_motor")
+volume_db = -25
+max_db = -25
+unit_size = 8.0
+max_distance = 38
+autoplay = true
+bus = &"SFX"
+
+[node name="Press" type="AudioStreamPlayer3D" parent="Ambience"]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, 31.7, 12, -27.5)
+stream = ExtResource("22_press")
+volume_db = -16
+max_db = -16
+unit_size = 8.0
+max_distance = 32
+autoplay = true
+bus = &"SFX"
+
+[node name="Vent" parent="Ambience/Press" instance=ExtResource("24_vent")]
+transform = Transform3D(0.000000, 0, -1.000000, 0, 1, 0, 1.000000, 0, 0.000000, 0, 0, 0)
+steam = false
+
+[node name="Steam" type="AudioStreamPlayer3D" parent="Ambience"]
+transform = Transform3D(1.000000, 0, 0.000000, 0, 1, 0, -0.000000, 0, 1.000000, -31.7, 12, 27.5)
+stream = ExtResource("23_steam")
+volume_db = -15
+max_db = -15
+unit_size = 8.0
+max_distance = 26
+autoplay = true
+bus = &"SFX"
+
+[node name="Vent" parent="Ambience/Steam" instance=ExtResource("24_vent")]
+transform = Transform3D(0.000000, 0, 1.000000, 0, 1, 0, -1.000000, 0, 0.000000, 0, 0, 0)
+steam = true

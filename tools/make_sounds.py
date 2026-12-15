@@ -152,8 +152,10 @@ def normalize(x, peak=0.89):
 def write(name, x, peak=0.89):
     path = os.path.join(OUT, name + '.wav')
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    x = filt(x, lo=25)  # Gleichspannungsanteil und Infraschall entfernen
-    data = (np.clip(normalize(fade(x), peak), -1, 1) * 32767).astype('<i2')
+    # Der periodische Motor hat schon passende Loop-Enden. Filtern und Ausblenden erzeugt dort einen Sprung.
+    if name != 'foundry_motor':
+        x = fade(filt(x, lo=25))
+    data = (np.clip(normalize(x, peak), -1, 1) * 32767).astype('<i2')
     with wave.open(path, 'wb') as w:
         w.setnchannels(1)
         w.setsampwidth(2)
@@ -552,6 +554,33 @@ def announcer(raw):
     return reverb(x, 1.1, 0.3, 0.28, tone_hz=5000)
 
 
+def foundry_motor():
+    t = time(8)
+    phase = 2 * np.pi * 55 * t + 0.6 * np.sin(2 * np.pi * t / 8)
+    motor = np.sin(phase) + 0.46 * np.sin(2 * phase) + 0.16 * np.sin(5 * phase)
+    air = filt(np.random.default_rng(42).standard_normal(len(t)), lo=85, hi=550)
+    return motor * (0.65 + 0.15 * np.sin(2 * np.pi * t / 4)) + air * np.sin(np.pi * t / 8)**2
+
+
+def foundry_steam():
+    out = np.zeros(n_of(13))
+    air = np.random.default_rng(43).standard_normal(n_of(3))
+    hiss = filt(air, lo=700, hi=5800) * env(3, 0.08, 0.55)
+    for at, gain in [(1.2, 0.8), (6.7, 1.0), (7.4, 0.42)]:
+        place(out, metal_ring(0.35, 430, decay=0.06), at, gain * 0.3)
+        place(out, hiss, at + 0.05, gain)
+    return out
+
+
+def foundry_press():
+    out = np.zeros(n_of(11))
+    strike = sweep(2, 135, 44) * env(2, 0.004, 0.16) + metal_ring(2, 185, decay=0.36) * 0.6
+    for at in (0.7, 4.2, 7.7):
+        place(out, strike, at)
+        place(out, metal_ring(1, 312), at + 0.38, 0.28)
+    return out
+
+
 # ----------------------------------------------------------------------------- Ausgabe
 
 SFX = {
@@ -562,6 +591,7 @@ SFX = {
     'weapon_pickup': weapon_pickup, 'quad_pickup': quad_pickup, 'mega_pickup': mega_pickup,
     'double_jump': double_jump, 'jump': jump, 'jump_pad': jump_pad, 'land': land,
     'dodge': dodge, 'teleport': teleport, 'impact': impact, 'kill': kill,
+    'foundry_motor': foundry_motor, 'foundry_steam': foundry_steam, 'foundry_press': foundry_press,
 }
 
 if __name__ == '__main__':

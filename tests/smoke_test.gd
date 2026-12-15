@@ -43,6 +43,8 @@ func run() -> void:
 		return
 	# Testwerte setzen, die echten Einstellungen am Ende wiederherstellen
 	var orig_bot_count: int = gm.bot_count
+	var orig_gore := Oil.level
+	Oil.level = Oil.FULL
 	var orig_bot_skill: int = gm.bot_skill
 	gm.bot_count = 2
 	gm.bot_skill = 4
@@ -191,11 +193,26 @@ func run() -> void:
 	b1._respawn()
 	b1.set_physics_process(false)
 	check(b1.ragdoll == null and b1.anim_tree.active, "Respawn beendet den Ragdoll")
-	# Grosser Treffer -> Wuerfel statt Ragdoll
+	# Grosser Treffer -> Roboterteile statt Ragdoll
 	b1.take_damage(DamageInfo.create(200.0, player, b1.global_position, Vector3.FORWARD, "Test"))
 	check(not b1.model.visible and b1.ragdoll == null, "Grosser Treffer: Bot zerplatzt (Gib)")
 	var gib_parts: Array = current_scene.get_children().filter(func(n): return n is RigidBody3D and n.collision_layer == 0)
 	check(gib_parts.size() >= Oil.PARTS.size() and Oil._pool.size() > 0, "Gore: Koerperteile (%d) und Oelflecken (%d)" % [gib_parts.size(), Oil._pool.size()])
+	var debris := get_nodes_in_group("robot_debris")
+	var arms := get_nodes_in_group("robot_arms")
+	check(arms.size() >= 2 and
+		not arms.back().find_children("*", "GPUParticles3D", false, false).is_empty(), "Roboterarme mit Oelspur")
+	Oil.level = 0
+	var sprays := Oil._sprays
+	Oil.spray(current_scene, Vector3.UP, Vector3.UP, 20.0)
+	check(Oil._sprays == sprays, "Robo-Gore aus unterdrueckt Oelspritzer")
+	Oil.level = Oil.FULL
+	check(debris.size() >= 11 and debris.size() <= Oil.MAX_PARTS, "Roboter zerfaellt in elf Segmente")
+	var fragment: RigidBody3D = debris.back()
+	fragment.global_position = Vector3(-35, 0.6, 30)
+	fragment.linear_velocity = Vector3.DOWN * 5.0
+	await wait(0.3)
+	check(not fragment.contact_monitor and fragment.linear_velocity.y > -4.0, "Aufprall federt ab und loest nur einmal Oelspritzer aus")
 	b1._respawn()
 	b1.set_physics_process(false)
 	# Bots bleiben bis zum Bot-gegen-Bot-Test eingefroren, sonst stoeren sie die folgenden Pruefungen
@@ -407,6 +424,7 @@ func run() -> void:
 
 	# Einstellungen (echte Werte wiederherstellen, damit der Test sie nicht ueberschreibt)
 	gm.bot_count = orig_bot_count
+	Oil.level = orig_gore
 	gm.bot_skill = orig_bot_skill
 	gm.frag_limit = orig_frag_limit
 	gm.time_limit_minutes = orig_time_limit

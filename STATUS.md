@@ -1,6 +1,6 @@
 # STATUS – Arena Shooter (M-Shooter)
 
-Übergabedokument für den nächsten Agenten. Stand: 2026-12-14, Commit `1deaecc` auf `main` (= `origin/main`).
+Stand 2026-12-15. Seit der Übergabe wurden Ego-Animationen und Trefferanzeige überarbeitet. Neon Foundry hat eigene Stahlplatten, Sektoren und räumliche Maschinengeräusche mit synchronen Effekten. Robo-Gore ist im Haupt- und Pausenmenü dreistufig einstellbar. Auf Voll entstehen elf Teile mit Funken und Ölspuren.
 Ausführliche Doku: `README.md` (Features, Steuerung, Bauanleitungen), `ROADMAP.md` (Plan mit ✅-Status), `CHANGES.md` (Änderungsrunden 1–27, ältere Runden).
 Projektsprache in Code-Kommentaren, Commits und Doku: **Deutsch** (Commit-Nachrichten ohne Umlaute, z. B. „Oel“, „fuer“).
 
@@ -116,11 +116,11 @@ Kollisions-Layer sind benannt (`project.godot` → `layer_names`) und als Konsta
 
 **Sofort beachten:**
 - `resources/viewmodel.cfg` ist **untracked**, wird aber vom Spiel geladen (`viewmodel_tuner.gd`). Ohne die Datei nutzt ein frischer Klon Standardwerte für Waffen-/Armlage. Mit dem Nutzer klären und vermutlich committen.
-- Testlauf vor dieser Übergabe nicht wiederholt; laut letzten Commits waren alle Tests grün. Vor Änderungen einmal alle Tests laufen lassen.
+- Nach den Bot-Änderungen 311 Prüfungen bestanden, nach den letzten Gore-Änderungen Smoke und LAN mit 131 Prüfungen bestanden. Godot meldet beim Beenden noch offene Ressourcen.
 - `README.md` ist teilweise veraltet (Projektstruktur nennt Ordner `Booter/`, nur 3 Waffen/alte Szenen, Bot-Zustandsmaschine statt Utility-AI, Würfel-Gib, „Nächste Schritte“ längst erledigt, Quad-Drop „nicht im Netzspiel“ gilt seit `1deaecc` nicht mehr). `CHANGES.md` endet bei Runde 27; neuere Änderungen stehen nur in den Commit-Nachrichten.
 
 **Offen laut Roadmap:**
-- 5.4 Bots: Dodge, Strafe-Jumping, Rocket-Jump auf hohe Plattformen (L).
+- 5.4 Bots: Seitliches Ausweichen mit Wand- und Bodenprüfung umgesetzt. Weitere Sprungtechniken offen.
 - 6.1 Warmup-Phase vor dem Match.
 - 6.3 weitere Power-ups (Red Armor, Shield Belt, Invisibility).
 - 7.4 Gamepad-Unterstützung, FPS-Limit.

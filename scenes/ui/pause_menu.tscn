@@ -1,6 +1,7 @@
 [gd_scene load_steps=2 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/pause_menu.gd" id="1_pause"]
+[ext_resource type="PackedScene" path="res://scenes/ui/gore_slider.tscn" id="gore"]
 
 [node name="PauseMenu" type="CanvasLayer"]
 process_mode = 3
@@ -57,6 +58,9 @@ custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 theme_override_font_sizes/font_size = 18
 text = "BEENDEN"
+
+[node name="Gore" parent="Center/VBox" instance=ExtResource("gore")]
+layout_mode = 2
 
 [node name="ArmsRow" type="HBoxContainer" parent="Center/VBox"]
 layout_mode = 2

@@ -116,9 +116,9 @@ var lose_target_timer: float = 0.0
 var patrol_target: Vector3 = Vector3.ZERO
 var patrol_wait_timer: float = 0.0
 var strafe_direction: float = 1.0
-var strafe_timer: float = 0.0
-# Einmal ausgewuerfelte Dauer bis zum naechsten Richtungswechsel beim Strafen
-var strafe_duration: float = 1.5
+var strafe_timer: float = 1.5
+var _step_check := 0.0
+var _combat_motion := Vector3.ZERO
 # Laufzeit zum aktuellen Patrouillenziel (gegen Haengenbleiben)
 var patrol_travel_timer: float = 0.0
 # Im Flug nach einem Jump-Pad: keine eigene Steuerung bis zur Landung
@@ -368,27 +368,37 @@ func _process_attack(delta: float, attack_target: CharacterBody3D, target_visibl
 	# Das Ziel horizontal ansehen
 	_look_towards(attack_target.global_position)
 
-	# Seitliches Strafe-Ausweichmanoever
-	strafe_timer += delta
-	if strafe_timer > strafe_duration:
-		strafe_timer = 0.0
-		strafe_duration = randf_range(1.2, 2.0)
-		strafe_direction = -strafe_direction if randf() > 0.3 else strafe_direction
-		# Seitlicher Dodge wie ein UT-Spieler (schwerer zu treffen)
-		if is_on_floor() and randf() < dodge_chance:
-			launch(transform.basis.x * strafe_direction * 11.0 + Vector3.UP * 4.5)
-			return
+	strafe_timer -= delta
+	_step_check -= delta
+	if _step_check <= 0.0:
+		_step_check = 0.1
+		var change := strafe_timer <= 0.0
+		if change:
+			strafe_timer = randf_range(0.55, 1.8)
+			if randf() > 0.3:
+				strafe_direction *= -1.0
+		var side := transform.basis.x * strafe_direction
+		# look_at richtet -Z zum Ziel aus, +Z fuehrt zurueck.
+		var back := Vector3.ZERO
+		if distance < 6.0 or (personality == Personality.CAUTIOUS and health.health < 40.0):
+			if _step_clear(transform.basis.z):
+				back = transform.basis.z * 0.8
+		_combat_motion = Vector3.ZERO
+		for direction in [side + back, -side + back, back]:
+			if direction != Vector3.ZERO and _step_clear(direction * 1.1):
+				_combat_motion = direction * combat_speed
+				if direction.dot(side) < -0.5:
+					strafe_direction *= -1.0
+				break
+		if change and is_on_floor() and randf() < dodge_chance:
+			var jump := transform.basis.x * strafe_direction * 11.0
+			if _step_clear(jump * (2.0 * 4.5 / gravity)):
+				launch(jump + Vector3.UP * 4.5)
+				return
 
-	var right_vec := transform.basis.x
-	var combat_velocity := right_vec * (strafe_direction * combat_speed)
-
-	# Zu nah am Ziel? Leicht zurueckweichen
-	# Vorsichtige Bots weichen auch bei wenig Leben zurueck
-	if distance < 6.0 or (personality == Personality.CAUTIOUS and health.health < 40.0):
-		combat_velocity -= transform.basis.z * (combat_speed * 0.8)
-
-	velocity.x = combat_velocity.x
-	velocity.z = combat_velocity.z
+	var motion := _flat(velocity).move_toward(_combat_motion, 48.0 * delta)
+	velocity.x = motion.x
+	velocity.z = motion.z
 
 	# Erst nach der Reaktionszeit schiessen, dann im Takt der Abklingzeit
 	reaction_timer -= delta
@@ -489,6 +499,10 @@ func _decide(target_visible: bool, distance: float) -> void:
 ## Zustand wechseln und vorbereiten
 func _switch_state(new_state: State) -> void:
 	current_state = new_state
+	if new_state == State.ATTACK:
+		_step_check = 0.0
+		strafe_timer = randf_range(0.55, 1.8)
+		strafe_direction = 1.0 if randf() < 0.5 else -1.0
 	_update_nameplate()
 
 
@@ -611,8 +625,8 @@ func _start_ragdoll(info: DamageInfo) -> void:
 	if push.length_squared() < 0.01:
 		push = global_position + Vector3.UP - info.position
 	push = push.normalized()
-	# Ganzer Koerper: Schwung des Bots und ein Teil des Rueckstosses, sonst fliegt er meterweit
-	var fling: Vector3 = velocity * 0.4 + push * clampf(info.amount * 0.012, 0.4, 1.2) + Vector3.UP * 0.5
+	# Laufbewegung mitnehmen, aber den Schwung nach Jump-Pads begrenzen.
+	var fling := velocity.limit_length(10.0) * 0.65 + push * clampf(info.amount * 0.03, 1.0, 3.5) + Vector3.UP * 1.6
 	var hit_bone: PhysicalBone3D = null
 	for bone: PhysicalBone3D in ragdoll.get_children():
 		bone.linear_velocity = fling
@@ -903,7 +917,7 @@ func _die(info: DamageInfo) -> void:
 	nameplate.visible = false
 	# Grosse Treffer (Explosion aus der Naehe, Quad-Railgun, Telefrag): Der Bot zerfaellt in Teile,
 	# Oel spritzt rundherum. Sonst faellt er als Ragdoll um und liegt in einer Oellache.
-	if info.amount >= GIB_DAMAGE or (info.is_splash and info.amount >= GIB_SPLASH_DAMAGE):
+	if Oil.level == Oil.FULL and (info.amount >= GIB_DAMAGE or (info.is_splash and info.amount >= GIB_SPLASH_DAMAGE)):
 		model.visible = false
 		Oil.gib(get_parent(), global_position, skin_color, velocity + info.direction * 6.0)
 	else:
@@ -1029,6 +1043,16 @@ func _move_towards(target_pos: Vector3, speed: float, delta: float) -> void:
 	else:
 		velocity.x = 0.0
 		velocity.z = 0.0
+
+
+## Freier Weg auf Koerperhoehe und fester Boden am Schritt- oder Landeplatz.
+func _step_clear(offset: Vector3) -> bool:
+	var space := get_world_3d().direct_space_state
+	var start := global_position + Vector3.UP * 0.8
+	var end := start + offset
+	if not space.intersect_ray(PhysicsRayQueryParameters3D.create(start, end, Layers.WORLD | Layers.PROPS)).is_empty():
+		return false
+	return not space.intersect_ray(PhysicsRayQueryParameters3D.create(end, end + Vector3.DOWN * 1.6, Layers.WORLD)).is_empty()
 
 
 ## Hopser ueber niedrige Kanten: 6 m/s bei 22 m/s² Schwerkraft sind gut 0.8 m Sprunghoehe

@@ -1,0 +1,177 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/effects/foundry_vent.gd" id="1"]
+[ext_resource type="Material" path="res://assets/map_materials/neon/glow_orange.tres" id="2"]
+
+[sub_resource type="StandardMaterial3D" id="Steel"]
+albedo_color = Color(0.28, 0.32, 0.39, 1)
+metallic = 0.65
+roughness = 0.38
+
+[sub_resource type="CylinderMesh" id="Housing"]
+material = SubResource("Steel")
+top_radius = 1.52
+bottom_radius = 1.8
+height = 0.64
+
+[sub_resource type="TorusMesh" id="Ring"]
+material = ExtResource("2")
+inner_radius = 1.32
+outer_radius = 1.43
+
+[sub_resource type="StandardMaterial3D" id="Dark"]
+albedo_color = Color(0.014, 0.018, 0.026, 1)
+
+[sub_resource type="CylinderMesh" id="Intake"]
+material = SubResource("Dark")
+top_radius = 1.23
+bottom_radius = 1.23
+height = 0.08
+
+[sub_resource type="BoxMesh" id="Slat"]
+material = SubResource("Steel")
+size = Vector3(2.42, 0.11, 0.2)
+
+[sub_resource type="ParticleProcessMaterial" id="Hot"]
+direction = Vector3(0, 0.18, 1)
+spread = 44.0
+initial_velocity_min = 2.0
+initial_velocity_max = 5.2
+gravity = Vector3(0, -9.8, 0)
+particle_flag_align_y = true
+scale_min = 0.45
+scale_max = 1.2
+
+[sub_resource type="BoxMesh" id="Ember"]
+material = ExtResource("2")
+size = Vector3(0.026, 0.19, 0.026)
+
+[sub_resource type="Gradient" id="Soft"]
+colors = PackedColorArray(1,1,1,0.5, 1,1,1,0)
+
+[sub_resource type="GradientTexture2D" id="Cloud"]
+gradient = SubResource("Soft")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="Mist"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_texture = SubResource("Cloud")
+billboard_mode = 3
+billboard_keep_scale = true
+
+[sub_resource type="QuadMesh" id="Puff"]
+material = SubResource("Mist")
+size = Vector2(1.6, 1.6)
+
+[sub_resource type="Gradient" id="Fade"]
+colors = PackedColorArray(0.6,0.9,1,0.65, 0.75,0.85,1,0)
+
+[sub_resource type="GradientTexture1D" id="Tint"]
+gradient = SubResource("Fade")
+
+[sub_resource type="ParticleProcessMaterial" id="Vapor"]
+direction = Vector3(0, 0, 1)
+spread = 22.0
+gravity = Vector3(0, 2, 0)
+initial_velocity_min = 2.2
+initial_velocity_max = 4.0
+damping_min = 1.2
+damping_max = 1.8
+scale_min = 0.55
+scale_max = 1.35
+color_ramp = SubResource("Tint")
+
+[node name="Vent" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Housing" type="MeshInstance3D" parent="."]
+rotation = Vector3(1.570796, 0, 0)
+mesh = SubResource("Housing")
+
+[node name="Ring" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0, 0.33)
+rotation = Vector3(1.570796, 0, 0)
+mesh = SubResource("Ring")
+
+[node name="Intake" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0, 0.34)
+rotation = Vector3(1.570796, 0, 0)
+mesh = SubResource("Intake")
+
+[node name="Slat0" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.96, 0.47)
+rotation = Vector3(0.45, 0, 0)
+scale = Vector3(0.59, 1, 1)
+mesh = SubResource("Slat")
+
+[node name="Slat1" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.64, 0.47)
+rotation = Vector3(0.45, 0, 0)
+scale = Vector3(0.84, 1, 1)
+mesh = SubResource("Slat")
+
+[node name="Slat2" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.32, 0.47)
+rotation = Vector3(0.45, 0, 0)
+scale = Vector3(0.96, 1, 1)
+mesh = SubResource("Slat")
+
+[node name="Slat3" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.00, 0.47)
+rotation = Vector3(0.45, 0, 0)
+scale = Vector3(1, 1, 1)
+mesh = SubResource("Slat")
+
+[node name="Slat4" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.32, 0.47)
+rotation = Vector3(0.45, 0, 0)
+scale = Vector3(0.96, 1, 1)
+mesh = SubResource("Slat")
+
+[node name="Slat5" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.64, 0.47)
+rotation = Vector3(0.45, 0, 0)
+scale = Vector3(0.84, 1, 1)
+mesh = SubResource("Slat")
+
+[node name="Slat6" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.96, 0.47)
+rotation = Vector3(0.45, 0, 0)
+scale = Vector3(0.59, 1, 1)
+mesh = SubResource("Slat")
+
+[node name="Glow" type="OmniLight3D" parent="."]
+position = Vector3(0, 0, 1.2)
+light_color = Color(1, 0.34, 0.06, 1)
+light_energy = 0.35
+omni_range = 6.5
+
+[node name="Sparks" type="GPUParticles3D" parent="."]
+position = Vector3(0, 0, 0.62)
+cast_shadow = 0
+emitting = false
+amount = 32
+lifetime = 0.75
+one_shot = true
+explosiveness = 0.91
+visibility_aabb = AABB(-4, -5, -1, 8, 9, 6)
+local_coords = true
+process_material = SubResource("Hot")
+draw_pass_1 = SubResource("Ember")
+
+[node name="Steam" type="GPUParticles3D" parent="."]
+position = Vector3(0, 0, 0.62)
+cast_shadow = 0
+emitting = false
+amount = 24
+lifetime = 1.4
+one_shot = true
+explosiveness = 0.7
+visibility_aabb = AABB(-4, -3, -1, 8, 10, 8)
+local_coords = true
+process_material = SubResource("Vapor")
+draw_pass_1 = SubResource("Puff")

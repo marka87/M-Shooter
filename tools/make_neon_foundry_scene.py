@@ -66,6 +66,10 @@ LIGHTS = [
 head = '''[gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/levels/arena.gd" id="1_arena"]
+[ext_resource type="AudioStream" path="res://assets/sounds/foundry_motor.wav" id="21_motor"]
+[ext_resource type="AudioStream" path="res://assets/sounds/foundry_press.wav" id="22_press"]
+[ext_resource type="AudioStream" path="res://assets/sounds/foundry_steam.wav" id="23_steam"]
+[ext_resource type="PackedScene" path="res://scenes/effects/foundry_vent.tscn" id="24_vent"]
 [ext_resource type="PackedScene" uid="uid://bplayer_character_001" path="res://scenes/player.tscn" id="2_player"]
 [ext_resource type="PackedScene" uid="uid://ammo_pickup_001" path="res://scenes/items/ammo_pickup.tscn" id="4_ammo"]
 [ext_resource type="PackedScene" uid="uid://health_pickup_001" path="res://scenes/items/health_pickup.tscn" id="5_health"]
@@ -188,6 +192,30 @@ for name, pos, c, energy, rng in LIGHTS:
     body += (f'[node name="{name}" type="OmniLight3D" parent="Lights"]\ntransform = {tf(*pos)}\n'
              f'light_color = Color({c[0]}, {c[1]}, {c[2]}, 1)\nlight_energy = {energy}\n'
              f'light_volumetric_fog_energy = 2.0\nomni_range = {rng}\n\n')
+
+body += '[node name="Sectors" type="Node3D" parent="."]\n\n'
+for side, number, title in [(1, '01', 'PRESSE'), (-1, '02', 'DAMPF')]:
+    for location, x, y, z, scale in [('Gate', 17.73, 1.94, 5.85, 0.012),
+                                     ('Tower', 31.97, 11.65, -20, 0.022)]:
+        for label, text, offset, font in [('Code', 'NF ' + number, 0, 115), ('Title', title, -85, 32)]:
+            body += (f'[node name="{location}{number}{label}" type="Label3D" parent="Sectors"]\n'
+                     f'transform = {tf(side*x, y + offset*scale, side*z, -90*side)}\n'
+                     f'text = "{text}"\nfont_size = {font}\npixel_size = {scale}\n'
+                     'outline_size = 0\nmodulate = Color(0.82, 0.89, 0.92, 0.86)\n\n')
+
+body += '[node name="Ambience" type="Node3D" parent="."]\n\n'
+for name, stream, pos, db, radius in [
+    ('Motor', '21_motor', (0, 3.5, 0), -25, 38),
+    ('Press', '22_press', (31.7, 12, -27.5), -16, 32),
+    ('Steam', '23_steam', (-31.7, 12, 27.5), -15, 26),
+]:
+    body += (f'[node name="{name}" type="AudioStreamPlayer3D" parent="Ambience"]\ntransform = {tf(*pos)}\n'
+             f'stream = ExtResource("{stream}")\nvolume_db = {db}\nmax_db = {db}\nunit_size = 8.0\n'
+             f'max_distance = {radius}\nautoplay = true\nbus = &"SFX"\n\n')
+    if name != 'Motor':
+        body += (f'[node name="Vent" parent="Ambience/{name}" instance=ExtResource("24_vent")]\n'
+                 f'transform = {tf(0, 0, 0, -90 if name == "Press" else 90)}\n'
+                 f'steam = {"true" if name == "Steam" else "false"}\n\n')
 
 with open(OUT, 'w', encoding='utf-8', newline='\n') as f:
     f.write(head + body.rstrip() + '\n')

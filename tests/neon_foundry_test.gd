@@ -45,10 +45,46 @@ func run() -> void:
 	change_scene_to_file("res://levels/neon_foundry.tscn")
 	await create_timer(1.0).timeout
 	var player = gm.current_player
+	for sector in ["01", "02"]:
+		var gate := current_scene.get_node("Sectors/Gate" + sector + "Code") as Label3D
+		var tower := current_scene.get_node("Sectors/Tower" + sector + "Code") as Label3D
+		check(gate.text == "NF " + sector and tower.text == gate.text, "Sektor an Tor und Turm: " + sector)
+	for source in ["Motor", "Press", "Steam"]:
+		var sound := current_scene.get_node_or_null("Ambience/" + source) as AudioStreamPlayer3D
+		check(sound != null and sound.playing and sound.bus == &"SFX" and sound.max_distance > 0.0
+			and sound.stream.loop_mode == AudioStreamWAV.LOOP_FORWARD and sound.stream.loop_end > 0,
+			"Raumklang mit Endlosschleife: " + source)
+	var press = current_scene.get_node("Ambience/Press/Vent")
+	var steam = current_scene.get_node("Ambience/Steam/Vent")
+	check(press.burst.name == "Sparks" and press.crossed_cue(0.65, 0.72) and not press.crossed_cue(0.72, 0.8),
+		"Presse: ein Funkenstoss beim Schlag")
+	check(steam.burst.name == "Steam" and steam.crossed_cue(6.7, 6.8) and steam.crossed_cue(7.4, 7.5),
+		"Dampf: beide kurzen Ventilstoesse")
 	var bots := get_nodes_in_group("enemies")
 	for b in bots:
 		b.set_physics_process(false)
 		b.global_position = Vector3(0, -50, 0)
+
+	var walker = bots[0]
+	var player_start: Transform3D = player.global_transform
+	for scenario in [
+		[Vector3(10, 0.05, 5), Vector3.FORWARD * 3, Vector3.BACK, "weicht bei Naehe zurueck"],
+		[Vector3(17, 0.05, 5), Vector3.FORWARD * 9, Vector3.LEFT, "wechselt vor einer Wand die Seite"],
+		[Vector3(17, 0.05, 5), Vector3.LEFT * 3, Vector3.FORWARD, "bleibt mit dem Ruecken zur Wand beweglich"],
+		[Vector3(10, 4.05, 1), Vector3.RIGHT * 9, Vector3.FORWARD, "weicht von der Brueckenkante weg"],
+	]:
+		walker.global_position = scenario[0]
+		player.global_position = scenario[0] + scenario[1]
+		walker.velocity = Vector3.ZERO
+		walker.strafe_direction = 1.0
+		walker.strafe_timer = 1.0
+		walker._process_attack(0.12, player, false, scenario[1].length())
+		check(walker.velocity.dot(scenario[2]) > 0.0, "Bot " + scenario[3])
+	check(not walker._step_clear(Vector3.BACK * 4.5) and walker._step_clear(Vector3.RIGHT * 4.5),
+		"Bot prueft Landeflaeche quer und laengs der Bruecke")
+	walker.global_position = Vector3(0, -50, 0)
+	walker.velocity = Vector3.ZERO
+	player.global_transform = player_start
 
 	var hand_spawns: int = gm.spawn_points.filter(func(p): return not p.has_meta(&"nav_spawn")).size()
 	check(hand_spawns == 8 and gm.spawn_points.size() == 16, "8 Spawnpunkte + 8 aus dem Navmesh (%d / %d)" % [hand_spawns, gm.spawn_points.size()])

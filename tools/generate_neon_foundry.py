@@ -20,7 +20,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'maps', 'neon_foundry.map')
 S = 32  # Quake-Einheiten pro Meter
 
-FLOOR, WALL, WALK, METAL, ACCENT = 'neon/floor', 'neon/wall', 'neon/walkway', 'neon/metal', 'neon/accent'
+FLOOR = WALL = 'neon/foundry_plate'
+WALK, METAL, ACCENT = 'neon/walkway', 'neon/metal', 'neon/accent'
 CYAN, MAGENTA, YELLOW, ORANGE = 'neon/glow_cyan', 'neon/glow_magenta', 'neon/glow_yellow', 'neon/glow_orange'
 CLIP = 'clip'
 

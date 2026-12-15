@@ -19,6 +19,7 @@ class_name HUD
 @onready var quad_label: Label = $QuadLabel
 @onready var timer_label: Label = $TimerLabel
 var _announce_tween: Tween = null
+var _hit_tween: Tween
 @onready var damage_flash: ColorRect = $DamageFlash
 @onready var hitmarker: Control = $CrosshairContainer/Hitmarker
 @onready var death_overlay: Control = $DeathOverlay
@@ -291,11 +292,16 @@ func _show_hit_direction(info: DamageInfo) -> void:
 func show_hitmarker() -> void:
 	if not GameManager.hitmarker_enabled:
 		return
+	if _hit_tween:
+		_hit_tween.kill()
 	hitmarker.visible = true
+	hitmarker.pivot_offset = hitmarker.size * 0.5
+	hitmarker.scale = Vector2.ONE * 1.3
 	hitmarker.modulate = Color(1.0, 0.25, 0.25, 1.0)
-	var tween := create_tween()
-	tween.tween_property(hitmarker, "modulate:a", 0.0, 0.12)
-	tween.tween_callback(hitmarker.hide)
+	_hit_tween = create_tween()
+	_hit_tween.tween_property(hitmarker, "scale", Vector2.ONE, 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_hit_tween.parallel().tween_property(hitmarker, "modulate:a", 0.0, 0.12).set_delay(0.04)
+	_hit_tween.tween_callback(hitmarker.hide)
 
 
 func _on_weapon_switched(w_name: String, current_ammo: int, max_ammo: int) -> void:
